@@ -19,8 +19,8 @@ function doPost(e) {
     const sh = SpreadsheetApp.getActive().getSheetByName(TAB);
     if (!sh) return out_({ error: 'no tab' });
     const last = Math.max(sh.getLastRow(), 1);
-    if (last > 1) sh.getRange(2, 1, last - 1, 9).clearContent();
-    if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
+    if (last > 1) sh.getRange(2, 1, last - 1, 11).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, 11).setValues(rows);
     return out_({ ok: true });
   } catch (err) {
     return out_({ error: String(err) });
