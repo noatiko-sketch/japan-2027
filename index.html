@@ -824,10 +824,10 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <aside>
 <header>
 <button id="more" aria-label="אפשרויות נוספות" aria-haspopup="menu">⋮</button>
-<div id="moremenu" class="menu" role="menu" hidden><button id="addplace2" role="menuitem">הוספת מקום</button><button id="syncnow2" role="menuitem">רענון מהגיליון</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button><button id="reset" role="menuitem">איפוס סדר המקומות</button></div>
+<div id="moremenu" class="menu" role="menu" hidden><button id="addplace2" role="menuitem">הוספת מקום</button><button id="syncnow2" role="menuitem">שמור לאקסל</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button><button id="reset" role="menuitem">איפוס סדר המקומות</button></div>
 <h1>יפן 2027</h1>
 <p>7 במרץ עד 21 באפריל. <span id="sum"></span></p>
-<p class="sync"><span id="syncst">לא מחובר לגיליון</span><button type="button" id="syncnow">רענון מהגיליון</button><button type="button" id="addplace">הוספת מקום</button></p>
+<p class="sync"><span id="syncst">לא מחובר לגיליון</span><button type="button" id="syncnow">שמור לאקסל</button><button type="button" id="addplace">הוספת מקום</button></p>
 <p class="long">זמני הנסיעה הם הערכה ללא פקקים, עצירות והמתנה למעבורת.</p>
 <p class="long">את המקומות השחורים אפשר לגרור בידית ⠿ ולשנות את הסדר.</p>
 <button id="all">הצגת כל המסלול</button><button id="maybe" aria-pressed="false">אולי</button><button id="gone" aria-pressed="false">ירדו</button><button id="tlv" aria-pressed="true">ציר ימים</button>
@@ -1170,9 +1170,9 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  const time=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const fail=(m,e)=>{st(m+(e&&e.message?': '+e.message:''),true)};
  async function doPush(){clearTimeout(timer);try{st('שומר בגיליון');const rows=await push();try{localStorage.setItem(SKEY,JSON.stringify(norm(rows)));localStorage.setItem(EXKEY,'[]')}catch(e){}flag(false);st('נשמר בגיליון ב '+time())}catch(e){flag(true);fail('השמירה לגיליון נכשלה, השינויים נשמרו במכשיר',e)}}
- window.__sync=()=>{if(booting)return;if(!BR){flag(true);return}flag(true);st('יש שינויים, נשמר בגיליון בעוד רגע');clearTimeout(timer);timer=setTimeout(doPush,1500)};
+ window.__sync=()=>{if(booting)return;flag(true);st('יש שינויים שנשמרו רק במכשיר הזה. לחצי "שמור לאקסל" כדי לשמור בגיליון')};
  async function syncLoad(force){if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר');return}
-  if(DIRTY&&!force){await doPush();return}
+  if(DIRTY){st('יש שינויים שנשמרו רק במכשיר הזה. לחצי "שמור לאקסל" כדי לשמור בגיליון');return}
   try{st('קורא מהגיליון');const rows=await pull(),sig=JSON.stringify(rows);
    if(sig!==JSON.stringify(SHROWS||null)||DIRTY){let again=false;try{again=sessionStorage.getItem('jp-rl')===sig}catch(e){}
     if(!again){try{localStorage.setItem(SKEY,sig);flag(false);sessionStorage.setItem('jp-rl',sig)}catch(e){}location.reload();return}}
@@ -1207,7 +1207,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
    try{localStorage.setItem(EXKEY,JSON.stringify(ex))}catch(e){}flag(true);d.remove();location.reload()};
   q('#ap-q').focus()}
  $('addplace').onclick=addDlg;$('addplace2').onclick=()=>{closeMenus();addDlg()};
- const re=()=>{closeMenus();syncLoad(true)};$('syncnow').onclick=re;$('syncnow2').onclick=re;
+ const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;$('syncnow2').onclick=re;
  booting=false;syncLoad(false)})();
 
 layout();
