@@ -9,4 +9,4 @@ for f in fs:
         r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'japan-2027-map/1.0 (personal trip map)'}),timeout=60).read()
         im=Image.open(io.BytesIO(r)).convert('RGB');im.thumbnail((600,600));im.save(out,'JPEG',quality=72)
     except Exception as e:print('fail',f,e)
-    time.sleep(1)
+    time.sleep(3)
