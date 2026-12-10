@@ -867,7 +867,7 @@ const SYNCKEYS=['japan2027-order','japan2027-counts','japan2027-class'];
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(window.__sync&&SYNCKEYS.includes(k))window.__sync()};
 
 // ---- the sheet is the source: its last read is applied before the page is built ----
-const SHEET={id:'1l83RsoefHBJ7J7o0gouTrasESflnZN5sqodSEusxKyg',tab:'מסלול',bridge:''};
+const SHEET={id:'1l83RsoefHBJ7J7o0gouTrasESflnZN5sqodSEusxKyg',tab:'מסלול',bridge:'https://ltkmaavbwpwhqlwicdet.supabase.co/rest/v1/route?id=eq.1',key:'sb_publishable_kgSfSevaOLwUrc07YJ9n8A_rT7fnRND'};
 const SKEY='japan2027-sheet',EXKEY='japan2027-extra',DKEY='japan2027-dirty',HE2K={'חובה':'must','אולי':'maybe','ירדו':'gone'},K2HE={must:'חובה',maybe:'אולי',gone:'ירדו'};
 const SHROWS=load(SKEY,null),EXTRA=load(EXKEY,[]),DIRTY=load(DKEY,false)===true,NOTES={};
 (function(){const known=new Map([...items,...maybe,...gone].map(x=>[x.name,x])),rows=SHROWS&&!DIRTY?SHROWS:[];
@@ -1212,9 +1212,8 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  const norm=a=>a.map(r=>({k:String(r[0]||'').trim(),name:String(r[1]||'').trim(),c:r[2]===''||r[2]==null||isNaN(Number(r[2]))?null:Math.max(0,Math.round(Number(r[2]))),area:String(r[5]||'').trim(),lat:parseFloat(r[6]),lng:parseFloat(r[7]),note:String(r[8]||'').trim(),rg:String(r[9]||'').trim(),pk:String(r[10]||'').trim()})).filter(r=>r.name);
  function stateRows(){const out=[],it=items.map(x=>({k:kind(x),x,i:1})),ot=others.map(x=>({k:kind(x),x,i:0}));
   ['must','maybe','gone'].forEach(k=>it.concat(ot).filter(o=>o.k===k).forEach(({x,i})=>{let c='',a='',b='';if(i){c=cnt(x.name);const ds=daysOf(x.name);a=ds[0];b=ds[ds.length-1]}out.push([K2HE[k],x.name,c,a,b,x.area||'',x.lat,x.lng,NOTES[x.name]||(x.added?(x.about||''):''),fmtWin(TL.places[x.name]&&TL.places[x.name].range),fmtWin(TL.places[x.name]&&TL.places[x.name].peak)])}));return out}
- async function push(){const rows=stateRows();const r=await fetch(BR,{method:'POST',body:JSON.stringify({rows})});const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.error)||'תגובה לא תקינה');return rows}
- async function pull(){const r=await fetch(BR+(BR.includes('?')?'&':'?')+'t='+Date.now()),p=await r.json(),v=(p&&p.values)||[];
-  if(!v.length||String(v[0][1]||'').trim()!=='שם המקום')throw new Error('לשונית "מסלול" לא נמצאה או שהכותרות שונו');return norm(v.slice(1))}
+ async function push(){const rows=stateRows();const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({rows})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');return rows}
+ async function pull(){const r=await fetch(BR+'&select=rows',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length||!j[0].rows.length)throw new Error((j&&j.message)||'לא נמצא מסלול שמור');return norm(j[0].rows)}
  const flag=v=>{try{localStorage.setItem(DKEY,JSON.stringify(v))}catch(e){}};
  const time=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const fail=(m,e)=>{st(m+(e&&e.message?': '+e.message:''),true)};
