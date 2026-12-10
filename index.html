@@ -863,7 +863,7 @@ const {items,legs,maybe,gone}={"items": [{"n": 1, "date": "12–14.3.2027", "nam
 const first=items.slice(),LEG=new Map(legs.map((l,i)=>[items[i].name+'|'+items[i+1].name,l]));
 const OKEY='japan2027-order',LKEY='japan2027-legs';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const SYNCKEYS=['japan2027-order','japan2027-counts','japan2027-class','japan2027-dg'];
+const SYNCKEYS=['japan2027-order','japan2027-counts','japan2027-class'];
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(window.__sync&&SYNCKEYS.includes(k))window.__sync()};
 
 // ---- the sheet is the source: its last read is applied before the page is built ----
@@ -1162,8 +1162,8 @@ function grpSheet(){const old=document.getElementById('dsh');if(old)old.remove()
   d.addEventListener('click',e=>{if(e.target===d){d.remove();return}const b=e.target.closest('button');if(!b)return;
    if(b.dataset.c){cur.c=b.dataset.c;cp.value=cur.c;mark();return}
    if(b.dataset.x){d.remove();return}
-   if(b.dataset.rm){days.forEach(x=>delete DG[x]);store(DGK,DG);SEL.clear();d.remove();renderT();return}
-   if(b.dataset.s){const n=nm.value.trim();if(!n){d.querySelector('#g-e').textContent='כתבי שם לקבוצה';return}days.forEach(x=>{DG[x]={n,c:cur.c}});store(DGK,DG);SEL.clear();d.remove();renderT()}})}
+   if(b.dataset.rm){days.forEach(x=>delete DG[x]);store(DGK,DG);window.__pushGroups&&window.__pushGroups();SEL.clear();d.remove();renderT();return}
+   if(b.dataset.s){const n=nm.value.trim();if(!n){d.querySelector('#g-e').textContent='כתבי שם לקבוצה';return}days.forEach(x=>{DG[x]={n,c:cur.c}});store(DGK,DG);window.__pushGroups&&window.__pushGroups();SEL.clear();d.remove();renderT()}})}
 tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||!document.body.classList.contains('selmode'))return;e.preventDefault();
  const cells=[...tline.querySelectorAll('.rd')],add=!SEL.has(c.dataset.d);let last=cells.indexOf(c);
  const set=el=>{if(add)SEL.add(el.dataset.d);else SEL.delete(el.dataset.d);el.classList.toggle('sel',add)};set(c);
@@ -1216,8 +1216,14 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  const norm=a=>a.map(r=>({k:String(r[0]||'').trim(),name:String(r[1]||'').trim(),c:r[2]===''||r[2]==null||isNaN(Number(r[2]))?null:Math.max(0,Math.round(Number(r[2]))),area:String(r[5]||'').trim(),lat:parseFloat(r[6]),lng:parseFloat(r[7]),note:String(r[8]||'').trim(),rg:String(r[9]||'').trim(),pk:String(r[10]||'').trim(),d:String(r[11]||'').trim()})).filter(r=>r.name);
  function stateRows(){const out=[],it=items.map(x=>({k:kind(x),x,i:1})),ot=others.map(x=>({k:kind(x),x,i:0}));
   ['must','maybe','gone'].forEach(k=>it.concat(ot).filter(o=>o.k===k).forEach(({x,i})=>{let c='',a='',b='';if(i){c=cnt(x.name);const ds=daysOf(x.name);a=ds[0];b=ds[ds.length-1]}out.push([K2HE[k],x.name,c,a,b,x.area||'',x.lat,x.lng,NOTES[x.name]||(x.added?(x.about||''):''),fmtWin(TL.places[x.name]&&TL.places[x.name].range),fmtWin(TL.places[x.name]&&TL.places[x.name].peak),ADDED[x.name]||''])}));return out}
- async function push(){const rows=stateRows();const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(Object.keys(DG).length||load('japan2027-dg-synced',false)?{rows,groups:DG}:{rows})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');return rows}
- async function pull(){const r=await fetch(BR+'&select=rows,groups',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length||!j[0].rows.length)throw new Error((j&&j.message)||'לא נמצא מסלול שמור');const g=j[0].groups;if(g){Object.keys(DG).forEach(k=>delete DG[k]);Object.assign(DG,g);try{localStorage.setItem(DGK,JSON.stringify(DG));localStorage.setItem('japan2027-dg-synced','true')}catch(e){}renderT()}return norm(j[0].rows)}
+ async function push(){const rows=stateRows();const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({rows})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');return rows}
+ async function pull(){const r=await fetch(BR+'&select=rows',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length||!j[0].rows.length)throw new Error((j&&j.message)||'לא נמצא מסלול שמור');return norm(j[0].rows)}
+ const PK='japan2027-dg-pending',mark=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ async function pushGroups(){mark(PK,true);try{const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({groups:DG})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');mark(PK,false)}catch(e){st('שמירת הצבעים נכשלה, הם שמורים במכשיר: '+e.message,true)}}
+ async function pullGroups(){try{if(load(PK,false))return pushGroups();const r=await fetch(BR+'&select=groups',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length)return;const g=j[0].groups;
+   if(!g){if(Object.keys(DG).length)return pushGroups();return}
+   if(load(PK,false))return;Object.keys(DG).forEach(k=>delete DG[k]);Object.assign(DG,g);mark(DGK,DG);renderT()}catch(e){}}
+ window.__pushGroups=pushGroups;document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullGroups()});
  const flag=v=>{try{localStorage.setItem(DKEY,JSON.stringify(v))}catch(e){}};
  const time=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const fail=(m,e)=>{st(m+(e&&e.message?': '+e.message:''),true)};
@@ -1286,7 +1292,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  $('gosheet').onclick=sheetDlg;$('gosheet2').onclick=()=>{closeMenus();sheetDlg()};
  $('addplace').onclick=addDlg;$('addplace2').onclick=()=>{closeMenus();addDlg()};
  const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;$('syncnow2').onclick=re;
- booting=false;paint();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
+ booting=false;paint();pullGroups();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
 
 // ---- new places: coordinates, a short description and photos are found automatically ----
 (function(){const EK='japan2027-enrich',GK='japan2027-geo',put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
