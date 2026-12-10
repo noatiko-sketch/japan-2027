@@ -1,8 +1,12 @@
 import json,re,io,os,time,urllib.parse,urllib.request
 from PIL import Image
-fs=json.load(open('tools/photos.json'));os.makedirs('photos',exist_ok=True)
+def slug(f):
+    s=re.sub(r'[^A-Za-z0-9]','_',f)[:80];h=0
+    for c in f:h=(h*31+ord(c))%1000000007
+    return (s if f.isascii() else s[:69]+'_'+str(h))+'.jpg'
+fs=json.load(open('tools/photos.json',encoding='utf-8'));os.makedirs('photos',exist_ok=True)
 for f in fs:
-    out='photos/'+re.sub(r'[^A-Za-z0-9]','_',f)[:80]+'.jpg'
+    out='photos/'+slug(f)
     if os.path.exists(out):continue
     u='https://commons.wikimedia.org/wiki/Special:FilePath/'+urllib.parse.quote(f)+'?width=600'
     try:

@@ -898,7 +898,7 @@ const CAR=svg('<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18M6 16v3M18 16v3"/><circle 
 const BUS=svg('<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 12h16M7 18v3M17 18v3M8 6h8"/><circle cx="8" cy="15" r=".6"/><circle cx="16" cy="15" r=".6"/>');
 const CHEV='<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const wmUrl=(f,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width='+w;
-const slug=f=>f.replace(/[^A-Za-z0-9]/g,'_').slice(0,80)+'.jpg';
+const slug=f=>{const s=f.replace(/[^A-Za-z0-9]/gu,'_').slice(0,80);let a=true,h=0;for(const c of f){const n=c.codePointAt(0);if(n>127)a=false;h=(h*31+n)%1000000007}return (a?s:s.slice(0,69)+'_'+h)+'.jpg'};
 const imgUrl=(f,w)=>/^https?:/.test(f)?f:location.protocol==='file:'||!/github\.io$/.test(location.hostname)?wmUrl(f,w):'photos/'+slug(f);
 const pic=(f,w,cls)=>`<a ${cls?`class="${cls}"`:''} href="${/^https?:/.test(f)?f:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f)}" target="_blank" rel="noopener" title="Wikimedia Commons"><img referrerpolicy="no-referrer" decoding="async" src="${imgUrl(f,w)}" alt="תמונה מהמקום" onerror="this.replaceWith('התמונה לא נטענה כאן')"></a>`;
 const hero=it=>it.photos.length?pic(it.photos[0],500,'hero'):'';
