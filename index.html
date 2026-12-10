@@ -1232,9 +1232,9 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  const time=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const fail=(m,e)=>{st(m+(e&&e.message?': '+e.message:''),true)};
  async function doPush(){clearTimeout(timer);try{st('שומר בגיליון');const rows=await push();try{localStorage.setItem(SKEY,JSON.stringify(norm(rows)));localStorage.setItem(EXKEY,'[]')}catch(e){}flag(false);st('נשמר בגיליון ב '+time())}catch(e){flag(true);fail('השמירה לגיליון נכשלה, השינויים נשמרו במכשיר',e)}}
- window.__sync=()=>{if(booting)return;flag(true);st('יש שינויים שנשמרו רק במכשיר הזה. לחצי "שמור לאקסל" כדי לשמור בגיליון')};
+ window.__sync=()=>{if(booting)return;flag(true);st('')};
  async function syncLoad(force){if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר');return}
-  if(DIRTY){st('יש שינויים שנשמרו רק במכשיר הזה. לחצי "שמור לאקסל" כדי לשמור בגיליון');return}
+  if(DIRTY){st('');return}
   try{st('קורא מהגיליון');const rows=await pull(),sig=JSON.stringify(rows);
    if(sig!==JSON.stringify(SHROWS||null)||DIRTY){let again=false;try{again=sessionStorage.getItem('jp-rl')===sig}catch(e){}
     if(!again){try{localStorage.setItem(SKEY,sig);flag(false);sessionStorage.setItem('jp-rl',sig)}catch(e){}location.reload();return}}
