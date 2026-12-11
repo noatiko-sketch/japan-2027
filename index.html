@@ -836,12 +836,12 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <body>
 <aside>
 <header>
-<div id="bar"><div class="mode" role="group" aria-label="מצב תצוגה"><button type="button" id="mview" class="on" aria-pressed="true">צפייה</button><button type="button" id="medit" aria-pressed="false">עריכה</button></div>
-<div class="flt"><button id="all">הכול</button><button id="maybe" aria-pressed="false">אולי</button><button id="gone" aria-pressed="false">ירדו</button></div>
+<div id="bar"><div class="eb"><button type="button" id="addplace">הוספת מקום</button><button type="button" id="selmode2">קבוצות</button><button type="button" id="gosheet" aria-label="קישור לגיליון" title="קישור לגיליון"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<button type="button" id="fbtn" aria-label="סינון" aria-haspopup="menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><i class="fdot"></i></button>
 <button id="more" aria-label="אפשרויות נוספות" aria-haspopup="menu">⋮</button></div>
-<div id="moremenu" class="menu" role="menu" hidden><button id="tlv" role="menuitem" aria-pressed="true">ציר ימים</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button></div>
-<span id="sum" hidden></span>
-<div class="sync editonly"><span id="syncst">לא מחובר לגיליון</span><button type="button" id="addplace">הוספת מקום</button><button type="button" id="selmode2">קבוצות</button><button type="button" id="syncnow">שמירה לגיליון</button><button type="button" id="gosheet" aria-label="קישור לגיליון" title="קישור לגיליון"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<div id="fmenu" class="menu" role="menu" hidden><button id="all" role="menuitem">הכול (כל המסלול)</button><button id="maybe" role="menuitemcheckbox" aria-pressed="false">אולי</button><button id="gone" role="menuitemcheckbox" aria-pressed="false">ירדו</button></div>
+<div id="moremenu" class="menu" role="menu" hidden><button id="tlv" role="menuitem" aria-pressed="true">ציר ימים</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button><button type="button" id="syncnow" role="menuitem" hidden>שמירה לגיליון</button></div>
+<span id="sum" hidden></span><span id="syncst">לא מחובר לגיליון</span>
 <div id="legend"></div>
 </header>
 <p id="offline" hidden>מוצגת מפה בסיסית כי הרקע המפורט לא נטען. לרקע מפורט פתחי את הקובץ שהורדת בדפדפן עם אינטרנט.</p>
@@ -1235,11 +1235,13 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 const setView=on=>{document.body.classList.toggle('tlview',on);document.getElementById('tlv').setAttribute('aria-pressed',on);document.getElementById('tlv').classList.toggle('on',on);if(on)renderT()};
 
-{const B=document.body,mv=document.getElementById('mview'),me=document.getElementById('medit');
- const setMode=ed=>{B.classList.toggle('edit',ed);mv.classList.toggle('on',!ed);me.classList.toggle('on',ed);mv.setAttribute('aria-pressed',!ed);me.setAttribute('aria-pressed',ed);
-  if(!ed){B.classList.remove('selmode');SEL.clear()}try{sessionStorage.setItem('jp-edit',ed?'1':'')}catch(e){}if(B.classList.contains('tlview'))renderT()};
- mv.onclick=()=>setMode(false);me.onclick=()=>setMode(true);
- let was=false;try{was=sessionStorage.getItem('jp-edit')==='1'}catch(e){}if(was)setMode(true)}
+document.body.classList.add('edit');
+
+{const fb=document.getElementById('fbtn'),fm=document.getElementById('fmenu'),upd=()=>fb.classList.toggle('act',['maybe','gone'].some(k=>document.getElementById(k).classList.contains('on')||document.getElementById(k).getAttribute('aria-pressed')==='true'));
+ const close=()=>{fm.hidden=true;fb.setAttribute('aria-expanded','false')};
+ fb.onclick=e=>{e.stopPropagation();const o=fm.hidden;closeMenus();fm.hidden=!o;fb.setAttribute('aria-expanded',o)};
+ fm.addEventListener('click',e=>{if(e.target.closest('button')){setTimeout(upd,0);if(e.target.closest('#all'))close()}});
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fmenu,#fbtn'))close()},true);fm.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTimeout(upd,50)))}
 document.getElementById('tlv').onclick=()=>setView(!document.body.classList.contains('tlview'));
 ['maybe','gone'].forEach(id=>document.getElementById(id).addEventListener('click',()=>{if(document.body.classList.contains('tlview'))renderT()}));
 document.body.classList.add('tlview');document.getElementById('tlv').classList.add('on');document.getElementById('tlv').setAttribute('aria-pressed','true');
@@ -1395,6 +1397,15 @@ body.edit .tb .rw .tg:not(.off){width:44px;height:44px}body.edit .tb .sp{min-hei
 #savefab:not(.dirty):not(.done){display:none}#savefab{min-height:44px;padding:0 18px;font-size:14px}
 .tb .ds,.tb .wn,.tb .nm small,.dmh,#tline .bar,#tline .bar .m,.tb .tg,.ml,.tb .ctl.chip small{color:#454d68}
 body.selmode .tb .tg,body.selmode .tb .rs,body.selmode .tb .rt,body.selmode .tb .ctl.chip,body.selmode .tb .sp{pointer-events:none}.tb.sel{outline:3px solid #1d2440;outline-offset:-3px}
+</style>
+<style>
+.mode{display:none!important}
+.eb{display:flex;gap:6px;flex:1;min-width:0;align-items:center}header .eb button{margin:0;min-height:44px;flex:none}header .eb #addplace{flex:1}
+#fbtn{position:relative;flex:none;width:44px;height:44px;margin:0!important;padding:0!important;display:grid;place-items:center;border:1px solid #c9cde0;border-radius:12px;background:#fff;color:#1d2440;cursor:pointer}
+#fbtn .fdot{position:absolute;top:6px;inset-inline-end:6px;width:9px;height:9px;border-radius:50%;background:#c62f69;display:none}#fbtn.act .fdot{display:block}
+header #syncst:not(.bad){display:none}header #syncst.bad{display:block;font-size:12px;margin-top:6px}
+#fmenu{top:62px;left:12px;right:auto}
+#fmenu button[aria-pressed="true"]{background:#eef0fa;font-weight:700}
 </style>
 </body>
 </html>
