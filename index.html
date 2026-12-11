@@ -1134,7 +1134,7 @@ function renderT(){migrateDG();paint();const S=sched(),{m,s0,tot,ex}=S,base=Math
   return rgl+`<div class="tb${ds.length&&ds.every(d=>SEL.has(d))?' sel':''}${o.c===1&&!mem.length?' one':''}${mem.length?' grp':''}${items[cur]===it||mem.some(j=>items[cur]===items[j])?' cur':''}" data-n="${esc(it.name)}" style="top:${S.top(o.s)}px;height:${hh}px${gg?`;background:color-mix(in srgb,${gg.c} 16%,#fff);box-shadow:inset -6px 0 0 ${gg.c}`:''}"><span class="seg">${seg}</span><div class="rows">${rows}</div><button type="button" class="ctl chip" data-sheet="1" aria-label="שינוי כמות ימים ואיחוד">${o.c} ${o.c===1?'יום':'ימים'}<small>⌄</small></button>${items[cur]===it?`${idx?'<i class="rt" title="משיכה למעלה מאחדת עם המקום שלמעלה"></i>':''}`:''}<i class="rs" title="משיכה למטה מאחדת עם המקום שלמטה, למעלה מקצרת"></i></div>`}).join('');
  const fl=['maybe','gone'].filter(k=>shown[k]).map(k=>{const xs=others.filter(m=>kind(m)===k&&!(k==='maybe'&&TL.places[m.name]));return xs.length?`<div class="dmh">${KIND[k]} (${xs.length})</div>`+xs.map(x=>`<div class="dm" data-m="${esc(x.name)}"><span class="dn"><bdi>${esc(x.name)}</bdi></span><small><bdi>${esc(x.area)}${TL.places[x.name]?' · '+esc(winTxt(TL.places[x.name])):''}</bdi></small></div>`).join(''):''}).join('');
  const dm=dated().map(x=>`<div class="dm" data-m="${esc(x.name)}"><span class="dn"><bdi>${esc(x.name)}</bdi></span>${miniTL(x).replace(/<div class="mw">.*$/,'</div>')}<small><bdi>${esc(winTxt(TL.places[x.name]))}</bdi></small></div>`).join('');
- tline.innerHTML=`<div class="bar"><span>הרצף מסתיים ב21.4. תוספת יום מזיזה את המקומות הקודמים למרץ</span><span>סך הכול <b>${tot}</b> ימים${s0<0?` <span class="warn">מתחיל ${-s0===1?'יום':-s0+' ימים'} לפני 17.3</span>`:s0>0?` · ${s0===1?'יום אחד פנוי':s0+' ימים פנויים'} בהתחלה`:''}</span><button type="button" data-reset="1">איפוס ימים</button></div>${document.body.classList.contains('selmode')?'<div class="gbar">'+(SEL.size?`<button type="button" data-grp="1">הגדרת קבוצה (${SEL.size})</button>`:'<span class="ghint">לחצי על מקומות או על תאריכים כדי לבחור</span>')+'<button type="button" data-selmode="1">ביטול</button></div>':''}<div class="tl"><div class="ruler">${ruler}</div><div class="stack" style="height:${TOT}px">${blocks}</div></div>${dm?`<div class="dmh">אולי תלויי תאריך, בשחור במפה</div>${dm}`:''}${fl}`;tline.scrollTop=tp}
+ tline.innerHTML=`<div class="bar"><span>הרצף מסתיים ב21.4. תוספת יום מזיזה את המקומות הקודמים למרץ</span><span>סך הכול <b>${tot}</b> ימים${s0<0?` <span class="warn">מתחיל ${-s0===1?'יום':-s0+' ימים'} לפני 17.3</span>`:s0>0?` · ${s0===1?'יום אחד פנוי':s0+' ימים פנויים'} בהתחלה`:''}</span><button type="button" data-reset="1">איפוס ימים</button></div>${document.body.classList.contains('selmode')?'<div class="gbar">'+(SEL.size?`<button type="button" data-grp="1">הגדרת קבוצה (${SEL.size})</button>`:'<span class="ghint">לחצי על מקומות או על תאריכים כדי לבחור</span>')+'<button type="button" data-selmode="1">ביטול</button></div>':''}<div class="tl"><div class="ruler">${ruler}</div><div class="stack" style="height:${TOT}px">${blocks}</div></div>${dm?`<div class="dmh">אולי תלויי תאריך, בשחור במפה</div>${dm}`:''}${fl}`;tline.scrollTop=tp;if(!window.__tlFirst){const f=tline.querySelector('.tb');if(f){window.__tlFirst=1;tline.scrollTop=Math.max(0,f.getBoundingClientRect().top-tline.getBoundingClientRect().top+tline.scrollTop-8)}}}
 const saveT=()=>store(CKEY,COUNTS);
 const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));saveT();renderDates();renderT()};
  function daySheet(n){const old=document.getElementById('dsh');if(old)old.remove();
@@ -1407,6 +1407,21 @@ body.selmode .tb .tg,body.selmode .tb .rs,body.selmode .tb .rt,body.selmode .tb 
 header #syncst:not(.bad){display:none}header #syncst.bad{display:block;font-size:12px;margin-top:6px}
 #fmenu{top:62px;left:12px;right:auto}
 #fmenu button[aria-pressed="true"]{background:#eef0fa;font-weight:700}
+</style>
+<style>
+/* mobile polish: names keep their start, compact status rows, save button out of the way */
+.tb .nm{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;white-space:nowrap}
+.tb .nm bdi{display:block;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tb .nm .ic,.tb .nm .st{flex:none;margin:0}.tb .nm .st{font-size:11px}
+.tb .ds{overflow:hidden}.tb .ds bdi{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#savefab{right:auto;left:14px;box-shadow:0 4px 14px #0003}
+#undobar{right:auto;left:14px}
+#tline .bar{padding:2px 2px 8px;font-size:12px;gap:4px 12px}
+#tline .bar>span:first-child{display:none}
+#tline .bar button{margin-inline-start:auto;min-height:32px;padding:2px 12px;font-size:12px}
+#offline{padding:0 14px 6px;font-size:11.5px;line-height:1.35}
+header #syncst.bad{margin:0;padding:0 2px;font-size:11.5px}
+.rd.m3,.rd.m4,.rd.m5{border-bottom-color:#f3f0ea}
 </style>
 </body>
 </html>
