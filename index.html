@@ -844,7 +844,6 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <span id="sum" hidden></span><span id="syncst">לא מחובר לגיליון</span>
 <div id="legend"></div>
 </header>
-<p id="offline" hidden>מוצגת מפה בסיסית כי הרקע המפורט לא נטען. לרקע מפורט פתחי את הקובץ שהורדת בדפדפן עם אינטרנט.</p>
 <div id="list"></div>
 <div id="tline"></div>
 </aside>
@@ -954,11 +953,11 @@ const names=L.layerGroup().addTo(map);let tiles=false;
 function labels(){names.clearLayers();if(tiles)return;const z=map.getZoom(),v=map.getBounds().pad(.1),used=[];
  for(const [n,a,o] of B.cities){if(!v.contains([a,o]))continue;const q=map.latLngToContainerPoint([a,o]);if(used.some(u=>Math.abs(u.x-q.x)<85&&Math.abs(u.y-q.y)<28))continue;used.push(q);
   L.marker([a,o],{interactive:false,zIndexOffset:-2000,icon:L.divIcon({className:'city',html:n,iconSize:[0,0]})}).addTo(names);if(used.length>(z<7?14:40))break}}
-const note=document.getElementById('offline');
+
 const esri=(s,a)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+s+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:a});
 const street=esri('World_Street_Map','Tiles © Esri').addTo(map);
-street.on('tileload',()=>{if(!tiles){tiles=true;note.hidden=true;labels()}});
-street.on('tileerror',()=>{if(!tiles)note.hidden=false});
+street.on('tileload',()=>{if(!tiles){tiles=true;labels()}});
+street.on('tileerror',()=>{if(!tiles){}});
 const topo=esri('World_Topo_Map','Tiles © Esri');
 const sat=L.layerGroup([esri('World_Imagery','Imagery © Esri'),esri('Reference/World_Boundaries_and_Places','')]);
 L.control.layers({'מפת רחובות':street,'מפה טופוגרפית':topo,'לוויין':sat},null,{position:'topleft'}).addTo(map);
@@ -1206,31 +1205,33 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
  const g=e.target.closest('.tg');if(!g||g.classList.contains('off'))return;e.preventDefault();clear();const tb=g.closest('.tb'),it=items.find(x=>x.name===g.closest('.rw').dataset.n),from=items.indexOf(it),px=e.clientX,py=e.clientY,stack=tline.querySelector('.stack');tb.classList.add('drag');
  const line=document.createElement('div');line.className='dropline';stack.append(line);let to=from;
  let host=null,pend=null,ready=false,tm=null,last=null;
- const row=g.closest('.rw'),inGrp=tb.classList.contains('grp'),el=inGrp?row:tb,grab=py-el.getBoundingClientRect().top,H0=el.offsetHeight+4;
- let ghost,live=false;if(inGrp){ghost=document.createElement('div');ghost.className='tb grp';const w=document.createElement('div');w.className='rows';w.append(row.cloneNode(true));ghost.append(w);ghost.style.height=(H0-4)+'px'}else{ghost=tb.cloneNode(true);ghost.classList.remove('drag')}
+ const row=g.closest('.rw'),inGrp=tb.classList.contains('grp'),gm=inGrp&&row===tb.querySelector('.rw'),GI=(()=>{const a=[it];if(gm)for(let j=from+1;j<items.length&&cnt(items[j].name)===0;j++)a.push(items[j]);return a})(),el=inGrp&&!gm?row:tb,grab=py-el.getBoundingClientRect().top,H0=el.offsetHeight+4;
+ let ghost,live=false;if(inGrp&&!gm){ghost=document.createElement('div');ghost.className='tb grp';const w=document.createElement('div');w.className='rows';w.append(row.cloneNode(true));ghost.append(w);ghost.style.height=(H0-4)+'px'}else{ghost=tb.cloneNode(true);ghost.classList.remove('drag')}
  ghost.removeAttribute('data-n');ghost.classList.add('ghost');
  // try the drop on a copy of the order and day counts, then put everything back
  const preview=()=>{const keep=items.slice(),kc={...COUNTS},hand=()=>{const nx=items[items.indexOf(it)+1];if(nx&&cnt(it.name)>0&&cnt(nx.name)===0){COUNTS[nx.name]=cnt(it.name);COUNTS[it.name]=1}};
-  if(host){if(host!==it)hand();const o2=items.filter(x=>x!==it);let k=o2.indexOf(host)+1;while(k<o2.length&&cnt(o2[k].name)===0)k++;COUNTS[it.name]=0;o2.splice(k,0,it);items.splice(0,items.length,...o2)}
+  if(gm){const o2=items.filter(x=>!GI.includes(x));o2.splice(to,0,...GI);items.splice(0,items.length,...o2);const days=daysOf(it.name);items.splice(0,items.length,...keep);return days}
+  if(host){if(host!==it)hand();const o2=items.filter(x=>!GI.includes(x));let k=o2.indexOf(host)+1;while(k<o2.length&&cnt(o2[k].name)===0)k++;COUNTS[it.name]=0;o2.splice(k,0,it);items.splice(0,items.length,...o2)}
   else{if(cnt(it.name)===0)COUNTS[it.name]=1;if(to!==from){hand();items.splice(from,1);items.splice(to,0,it)}}
   const days=daysOf(it.name);items.splice(0,items.length,...keep);Object.keys(COUNTS).forEach(k=>{if(!(k in kc))delete COUNTS[k]});Object.assign(COUNTS,kc);return days};
  const mark2=()=>{const days=preview();tline.querySelectorAll('.rd').forEach(c=>c.classList.toggle('drop',days.includes(c.dataset.d)));
   let tag=ghost.querySelector('.gday');if(!tag){tag=document.createElement('b');tag.className='gday';ghost.append(tag)}tag.textContent=fmtDays(days)};
  const slide=ev=>{if(!live){if(Math.hypot(ev.clientX-px,ev.clientY-py)<6)return;live=true;stack.append(ghost);el.classList.add('lifted');stack.classList.add('sorting')}
   ghost.style.top=(ev.clientY-stack.getBoundingClientRect().top-grab)+'px';
-  const o2=items.filter(x=>x!==it);stack.querySelectorAll('.tb[data-n]').forEach(b=>{const j=o2.findIndex(x=>x.name===b.dataset.n);let d=0;if(!host&&j>=0&&b!==el){if(j>=from&&j<to)d=-H0;else if(j>=to&&j<from)d=H0}b.style.transform=d?'translateY('+d+'px)':''});mark2()};
+  const o2=items.filter(x=>!GI.includes(x));stack.querySelectorAll('.tb[data-n]').forEach(b=>{const j=o2.findIndex(x=>x.name===b.dataset.n);let d=0;if(!host&&j>=0&&b!==el){if(j>=from&&j<to)d=-H0;else if(j>=to&&j<from)d=H0}b.style.transform=d?'translateY('+d+'px)':''});mark2()};
  const mv=ev=>{const sr=stack.getBoundingClientRect(),rr=tline.getBoundingClientRect(),S=sched();if(ev.clientY<rr.top+50)tline.scrollTop-=12;if(ev.clientY>rr.bottom-50)tline.scrollTop+=12;
-  const y=ev.clientY-sr.top,o2=items.filter(x=>x!==it);host=null;stack.querySelectorAll('.mgt').forEach(e=>e.classList.remove('mgt'));
-  for(const x of o2){const o=S.m[x.name];if(o.c===0)continue;const t0=S.top(o.s),h=S.top(o.s+o.c)-t0;if(y>t0+h*.3&&y<t0+h*.7&&!(items.indexOf(x)===0&&false)){host=x;break}}
+  const y=ev.clientY-sr.top,o2=items.filter(x=>!GI.includes(x));host=null;stack.querySelectorAll('.mgt').forEach(e=>e.classList.remove('mgt'));
+  if(!gm)for(const x of o2){const o=S.m[x.name];if(o.c===0)continue;const t0=S.top(o.s),h=S.top(o.s+o.c)-t0;if(y>t0+h*.3&&y<t0+h*.7&&!(items.indexOf(x)===0&&false)){host=x;break}}
   last={clientX:ev.clientX,clientY:ev.clientY};if(host!==pend){pend=host;ready=false;clearTimeout(tm);if(host)tm=setTimeout(()=>{ready=true;mv(last)},700)}if(!ready)host=null;
   if(host){line.style.display='none';const hb=stack.querySelector('.tb[data-n="'+CSS.escape(host.name)+'"]');if(hb)hb.classList.add('mgt');slide(ev);return}
   line.style.display='';let k=o2.findIndex(x=>{const o=S.m[x.name];return o.c>0&&y<(S.top(o.s)+S.top(o.s+o.c))/2});if(k<0)k=o2.length;to=k;
   const ref=o2[k],o=ref?S.m[ref.name]:{s:EI};line.style.top=(S.top(o.s)-3)+'px';slide(ev)};
  const up=ev=>{clearTimeout(tm);tline.querySelectorAll('.rd.drop').forEach(c=>c.classList.remove('drop'));removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
   if(ev.type!=='pointerup'||Math.hypot(ev.clientX-px,ev.clientY-py)<6){renderT();return}
+  if(gm){if(to===from){renderT();return}clear();items.splice(from,GI.length);items.splice(to,0,...GI);store(OKEY,items.map(y=>y.name));relink();layout();return}
   // the first place of a merged group hands its days to the next one before it leaves
   const detach=()=>{const nx=items[items.indexOf(it)+1];if(nx&&cnt(it.name)>0&&cnt(nx.name)===0){COUNTS[nx.name]=cnt(it.name);COUNTS[it.name]=1;saveT()}};
-  if(host){if(host!==it)detach();const o2=items.filter(x=>x!==it);let k=o2.indexOf(host)+1;while(k<o2.length&&cnt(o2[k].name)===0)k++;COUNTS[it.name]=0;saveT();if(k===from){renderDates();renderT()}else move(from,k)}
+  if(host){if(host!==it)detach();const o2=items.filter(x=>!GI.includes(x));let k=o2.indexOf(host)+1;while(k<o2.length&&cnt(o2[k].name)===0)k++;COUNTS[it.name]=0;saveT();if(k===from){renderDates();renderT()}else move(from,k)}
   else if(to!==from||cnt(it.name)===0){if(cnt(it.name)===0){COUNTS[it.name]=1;saveT()}if(to!==from){detach();move(from,to)}else{renderDates();renderT()}}else renderT()};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 const setView=on=>{document.body.classList.toggle('tlview',on);document.getElementById('tlv').setAttribute('aria-pressed',on);document.getElementById('tlv').classList.toggle('on',on);if(on)renderT()};
