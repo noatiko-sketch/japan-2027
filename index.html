@@ -836,11 +836,11 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <body>
 <aside>
 <header>
-<div id="bar"><div class="eb"><button type="button" id="addplace">הוספת מקום</button><button type="button" id="selmode2">קבוצות</button><button type="button" id="gosheet" aria-label="קישור לגיליון" title="קישור לגיליון"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<div id="bar"><div class="eb"><button type="button" id="addplace">הוספת מקום</button><button type="button" id="selmode2">קבוצות</button><button type="button" id="gosheet" aria-label="ייצוא לאקסל" title="ייצוא לאקסל"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <button type="button" id="fbtn" aria-label="סינון" aria-haspopup="menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><i class="fdot"></i></button>
-<button id="more" aria-label="אפשרויות נוספות" aria-haspopup="menu">⋮</button></div>
+<button id="more" type="button" aria-label="העתקת הכול לצ'אט" title="העתקת הכול לצ'אט"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button></div>
 <div id="fmenu" class="menu" role="menu" hidden><button id="all" role="menuitem">הכול (כל המסלול)</button><button id="maybe" role="menuitemcheckbox" aria-pressed="false">אולי</button><button id="gone" role="menuitemcheckbox" aria-pressed="false">ירדו</button></div>
-<div id="moremenu" class="menu" role="menu" hidden><button id="tlv" role="menuitem" aria-pressed="true">ציר ימים</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button><button type="button" id="syncnow" role="menuitem" hidden>שמירה לגיליון</button></div>
+<div id="moremenu" class="menu" role="menu" hidden style="display:none!important"><button id="tlv" role="menuitem" aria-pressed="true">ציר ימים</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button type="button" id="syncnow" role="menuitem" hidden>שמירה לגיליון</button></div>
 <span id="sum" hidden></span><span id="syncst">לא מחובר לגיליון</span>
 <div id="legend"></div>
 </header>
@@ -1082,7 +1082,7 @@ document.getElementById('copyst').onclick=()=>{closeMenus();
  const ta=d.querySelector('textarea');ta.value=txt;document.body.append(d);ta.focus();ta.select();
  d.querySelector('.cc').onclick=()=>{ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});d.querySelector('.cc').textContent='הועתק'};
  d.querySelector('.cx').onclick=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)d.remove()})};
-document.getElementById('export').onclick=()=>{closeMenus();
+document.getElementById('gosheet').onclick=()=>{closeMenus();
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['שם המקום','מספר במפה','אזור או תאריך','סיווג קודם','סיווג מעודכן','שונה','עם אבא']].concat(items.concat(others).map(x=>[x.name,x.n||'',x.area||x.date,KIND[x.orig],KIND[kind(x)],kind(x)===x.orig?'':'כן',isDad(x)?'כן':'']));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
@@ -1242,6 +1242,7 @@ document.body.classList.add('edit');
  fb.onclick=e=>{e.stopPropagation();const o=fm.hidden;closeMenus();fm.hidden=!o;fb.setAttribute('aria-expanded',o)};
  fm.addEventListener('click',e=>{if(e.target.closest('button')){setTimeout(upd,0);if(e.target.closest('#all'))close()}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fmenu,#fbtn'))close()},true);fm.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTimeout(upd,50)))}
+document.getElementById('more').onclick=()=>document.getElementById('copyst').click();
 document.getElementById('tlv').onclick=()=>setView(!document.body.classList.contains('tlview'));
 ['maybe','gone'].forEach(id=>document.getElementById(id).addEventListener('click',()=>{if(document.body.classList.contains('tlview'))renderT()}));
 document.body.classList.add('tlview');document.getElementById('tlv').classList.add('on');document.getElementById('tlv').setAttribute('aria-pressed','true');
@@ -1330,7 +1331,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
   document.body.append(d);d.addEventListener('click',e=>{if(e.target===d)d.remove()});d.querySelector('.cx').onclick=()=>d.remove();
   d.querySelector('.sv').onclick=()=>{d.remove();addDlg();autoSave=true};
   d.querySelector('.go').onclick=()=>{d.remove();window.open('https://docs.google.com/spreadsheets/d/'+SHEET.id+'/edit','_blank','noopener')}}
- $('gosheet').onclick=sheetDlg;
+ 
  $('addplace').onclick=addDlg;
  const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;
  booting=false;paint();pullGroups();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
@@ -1386,7 +1387,7 @@ header .mode button{margin:0;border:0;border-radius:0;min-height:44px;padding:0 
 header .mode button.on{background:#1d2440;color:#fff}
 .flt{display:flex;flex:1;gap:6px;min-width:0}
 header .flt button{margin:0;flex:1;min-height:44px;padding:0 6px;border-radius:12px;font-size:14px}
-header #bar #more{position:static;flex:none;width:44px;height:44px;margin:0;font-size:22px;line-height:44px}
+header #bar #more{position:static;flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border:1px solid #c9cde0;border-radius:12px;background:#fff;color:#1d2440}
 #bar{flex:1 1 100%;order:1}header .sync{display:none!important;order:2;flex:1 1 100%}body.edit header .sync{display:flex!important}
 header .sync button{margin:0;min-height:44px}header .sync #gosheet{padding:0 10px}
 header h1,header>p{display:none}
