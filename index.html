@@ -879,6 +879,7 @@ const addedLine=n=>{const d=String(ADDED[n]||ADDED0).split('-');return `<p class
   known.set(r.name,o);(st==='must'?items:st==='gone'?gone:maybe).push(o)};
  (SHROWS||[]).forEach(add);EXTRA.forEach(add);
  {const sv0=load('japan2027-class',{});[maybe,gone].forEach(arr=>{for(let i=arr.length-1;i>=0;i--){const x=arr[i];if(sv0[x.name]==='must'){arr.splice(i,1);x.state='must';x.n=items.length+1;x.date=x.date||'ללא תאריך';x.desc=x.desc||x.about||'';x.tags=x.tags||[];x.photos=x.photos||[];x.point=x.point||'';x.z=x.z||13;items.push(x)}}})}
+ {const sv1=load('japan2027-class',{});for(let i=items.length-1;i>=0;i--){const x=items[i],k=sv1[x.name];if(k==='maybe'||k==='gone'){items.splice(i,1);x.area=x.area||x.date||'';x.about=x.about||x.desc||'';(k==='gone'?gone:maybe).push(x)}}items.forEach((x,i)=>x.n=i+1)}
  if(!rows.length)return;
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},inItems=n=>items.some(x=>x.name===n);
  const must=[...new Set(rows.filter(r=>r.k==='חובה'&&inItems(r.name)).map(r=>r.name))];
@@ -888,7 +889,7 @@ const addedLine=n=>{const d=String(ADDED[n]||ADDED0).split('-');return `<p class
 const cache=load(LKEY,{}),asked={},KAMI='רכב פרטי לא נכנס לקמיקוצ\'י. חונים ב Sawando או ב Hirayu וממשיכים באוטובוס או במונית. המספר כאן הוא לפי הכביש בלבד.';
 // a saved order is used only if it holds exactly the same places
 const saveOrder=load(OKEY,null);
-if(saveOrder&&saveOrder.length===items.length&&first.every(x=>saveOrder.includes(x.name)))items.sort((a,b)=>saveOrder.indexOf(a.name)-saveOrder.indexOf(b.name));
+if(saveOrder){const ix=n=>{const k=saveOrder.indexOf(n);return k<0?1e6:k};if(items.some(x=>saveOrder.includes(x.name))){const o=items.map((x,i)=>[x,i]);o.sort((a,b)=>ix(a[0].name)-ix(b[0].name)||a[1]-b[1]);items.splice(0,items.length,...o.map(e=>e[0]));items.forEach((x,i)=>x.n=i+1)}}
 items.forEach((x,i)=>x.n=i+1);
 function legFor(a,b){const k=a.name+'|'+b.name;if(LEG.has(k))return LEG.get(k);const c=cache[k];
  return {km:c?c.km:null,min:c?c.min:null,pt:null,fresh:true,ferry:0,note:[a,b].some(x=>x.name.startsWith('Kamikochi'))?KAMI:'',ptnote:'מקטע חדש בעקבות שינוי הסדר. תחבורה ציבורית צריך לבדוק בגוגל מפס.'}}
@@ -1062,7 +1063,7 @@ function setKind(x,k){if(k===x.orig)delete saved[x.name];else saved[x.name]=k;tr
  if(x.n){x.mark.setIcon(icon(x.n))}else{x.cls=t;x.mark.setIcon(dot(false,t));if(k!=='must')setShown(k,true);refresh()}}
 function openCtx(e,x){e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi>`;
  Object.entries(KIND).forEach(([k,t])=>{const b=document.createElement('button');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',kind(x)===k);b.dataset.k=k;
-  b.innerHTML=`<span class="sw k-${k}"></span>${t}${kind(x)===k?'<span class="tick">✓</span>':''}`;b.onclick=()=>{closeMenus();setKind(x,k)};ctx.append(b)});
+  b.innerHTML=`<span class="sw k-${k}"></span>${t}${kind(x)===k?'<span class="tick">✓</span>':''}`;b.onclick=()=>{closeMenus();setKind(x,k);if(items.includes(x)&&k!=='must'){try{localStorage.setItem(DKEY,'true')}catch(e){}location.reload()}};ctx.append(b)});
  ctx.hidden=false;let px=e.clientX,py=e.clientY;if(!px&&!py){const r=x.row.getBoundingClientRect();px=r.left+40;py=r.top+20}
  ctx.style.left=Math.max(6,Math.min(px,innerWidth-ctx.offsetWidth-6))+'px';ctx.style.top=Math.max(6,Math.min(py,innerHeight-ctx.offsetHeight-6))+'px'}
 more.onclick=()=>{const open=moremenu.hidden;closeMenus();moremenu.hidden=!open};
@@ -1175,6 +1176,13 @@ tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||
  const mv=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),r=el&&el.closest&&el.closest('.rd');if(!r)return;const i=cells.indexOf(r);if(i<0||i===last)return;const a=Math.min(i,last),b=Math.max(i,last);for(let k=a;k<=b;k++)set(cells[k]);last=i},
   up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);renderT()};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+{let t=null,x0=0,y0=0,rw=null;const stop=()=>{clearTimeout(t);t=null};
+ const itOf=e=>{const r=e.target.closest&&e.target.closest('.tb .rw');return r?items.find(x=>x.name===r.dataset.n):null};
+ tline.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||document.body.classList.contains('selmode')||e.target.closest('.tg,.rs,.rt,button'))return;const it=itOf(e);if(!it)return;x0=e.clientX;y0=e.clientY;
+  t=setTimeout(()=>{t=null;openCtx({preventDefault(){},clientX:x0,clientY:y0},it);held=true;if(navigator.vibrate)navigator.vibrate(15)},500)});
+ tline.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
+ ['pointerup','pointercancel'].forEach(n=>tline.addEventListener(n,stop));
+ tline.addEventListener('contextmenu',e=>{const it=itOf(e);if(it)openCtx(e,it)})}
 tline.addEventListener('click',e=>{const b=e.target.closest('button');
  if(b&&b.dataset.selmode){document.body.classList.toggle('selmode');if(!document.body.classList.contains('selmode'))SEL.clear();renderT();return}
  if(b&&b.dataset.selclear){SEL.clear();renderT();return}
