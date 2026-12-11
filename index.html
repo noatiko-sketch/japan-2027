@@ -836,14 +836,12 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <body>
 <aside>
 <header>
-<button id="more" aria-label="אפשרויות נוספות" aria-haspopup="menu">⋮</button>
-<div id="moremenu" class="menu" role="menu" hidden><button id="addplace2" role="menuitem">הוספת מקום</button><button id="syncnow2" role="menuitem">שמור לאקסל</button><button id="gosheet2" role="menuitem">קישור לגיליון</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button><button id="selmode2" role="menuitem">בחירת ימים לקבוצה</button></div>
-<h1>יפן 2027</h1>
-<p>17 במרץ עד 21 באפריל. <span id="sum"></span></p>
-<p class="sync"><span id="syncst">לא מחובר לגיליון</span><button type="button" id="syncnow">שמור לאקסל</button><button type="button" id="addplace">הוספת מקום</button><button type="button" id="gosheet" aria-label="קישור לגיליון" title="קישור לגיליון"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></p>
-
-
-<button id="all">הצגת כל המסלול</button><button id="maybe" aria-pressed="false">אולי</button><button id="gone" aria-pressed="false">ירדו</button><button id="tlv" aria-pressed="true">ציר ימים</button>
+<div id="bar"><div class="mode" role="group" aria-label="מצב תצוגה"><button type="button" id="mview" class="on" aria-pressed="true">צפייה</button><button type="button" id="medit" aria-pressed="false">עריכה</button></div>
+<div class="flt"><button id="all">הכול</button><button id="maybe" aria-pressed="false">אולי</button><button id="gone" aria-pressed="false">ירדו</button></div>
+<button id="more" aria-label="אפשרויות נוספות" aria-haspopup="menu">⋮</button></div>
+<div id="moremenu" class="menu" role="menu" hidden><button id="tlv" role="menuitem" aria-pressed="true">ציר ימים</button><button id="copyst" role="menuitem">העתקת המצב להדבקה בצ'אט</button><button id="export" role="menuitem">ייצוא הסימון המעודכן</button></div>
+<span id="sum" hidden></span>
+<div class="sync editonly"><span id="syncst">לא מחובר לגיליון</span><button type="button" id="addplace">הוספת מקום</button><button type="button" id="selmode2">קבוצות</button><button type="button" id="syncnow">שמירה לגיליון</button><button type="button" id="gosheet" aria-label="קישור לגיליון" title="קישור לגיליון"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#107c41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <div id="legend"></div>
 </header>
 <p id="offline" hidden>מוצגת מפה בסיסית כי הרקע המפורט לא נטען. לרקע מפורט פתחי את הקובץ שהורדת בדפדפן עם אינטרנט.</p>
@@ -1061,7 +1059,7 @@ const closeMenus=()=>{ctx.hidden=true;moremenu.hidden=true};
 function setKind(x,k){if(k===x.orig)delete saved[x.name];else saved[x.name]=k;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
  clear();const t=tone(x);x.row.classList.remove('dad','k-must','k-maybe','k-gone');if(t)x.row.classList.add(t);
  if(x.n){x.mark.setIcon(icon(x.n))}else{x.cls=t;x.mark.setIcon(dot(false,t));if(k!=='must')setShown(k,true);refresh()}}
-function openCtx(e,x){e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi>`;
+function openCtx(e,x){if(!document.body.classList.contains('edit'))return;e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi>`;
  Object.entries(KIND).forEach(([k,t])=>{const b=document.createElement('button');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',kind(x)===k);b.dataset.k=k;
   b.innerHTML=`<span class="sw k-${k}"></span>${t}${kind(x)===k?'<span class="tick">✓</span>':''}`;b.onclick=()=>{closeMenus();setKind(x,k);if(items.includes(x)&&k!=='must'){try{localStorage.setItem(DKEY,'true')}catch(e){}location.reload()}};ctx.append(b)});
  ctx.hidden=false;let px=e.clientX,py=e.clientY;if(!px&&!py){const r=x.row.getBoundingClientRect();px=r.left+40;py=r.top+20}
@@ -1178,7 +1176,7 @@ tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 {let t=null,x0=0,y0=0,rw=null;const stop=()=>{clearTimeout(t);t=null};
  const itOf=e=>{const r=e.target.closest&&e.target.closest('.tb .rw');return r?items.find(x=>x.name===r.dataset.n):null};
- tline.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||document.body.classList.contains('selmode')||e.target.closest('.tg,.rs,.rt,button'))return;const it=itOf(e);if(!it)return;x0=e.clientX;y0=e.clientY;
+ tline.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||document.body.classList.contains('selmode')||!document.body.classList.contains('edit')||e.target.closest('.tg,.rs,.rt,button'))return;const it=itOf(e);if(!it)return;x0=e.clientX;y0=e.clientY;
   t=setTimeout(()=>{t=null;openCtx({preventDefault(){},clientX:x0,clientY:y0},it);held=true;if(navigator.vibrate)navigator.vibrate(15)},500)});
  tline.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
  ['pointerup','pointercancel'].forEach(n=>tline.addEventListener(n,stop));
@@ -1235,6 +1233,12 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
   else if(to!==from||cnt(it.name)===0){if(cnt(it.name)===0){COUNTS[it.name]=1;saveT()}if(to!==from){detach();move(from,to)}else{renderDates();renderT()}}else renderT()};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 const setView=on=>{document.body.classList.toggle('tlview',on);document.getElementById('tlv').setAttribute('aria-pressed',on);document.getElementById('tlv').classList.toggle('on',on);if(on)renderT()};
+
+{const B=document.body,mv=document.getElementById('mview'),me=document.getElementById('medit');
+ const setMode=ed=>{B.classList.toggle('edit',ed);mv.classList.toggle('on',!ed);me.classList.toggle('on',ed);mv.setAttribute('aria-pressed',!ed);me.setAttribute('aria-pressed',ed);
+  if(!ed){B.classList.remove('selmode');SEL.clear()}try{sessionStorage.setItem('jp-edit',ed?'1':'')}catch(e){}if(B.classList.contains('tlview'))renderT()};
+ mv.onclick=()=>setMode(false);me.onclick=()=>setMode(true);
+ let was=false;try{was=sessionStorage.getItem('jp-edit')==='1'}catch(e){}if(was)setMode(true)}
 document.getElementById('tlv').onclick=()=>setView(!document.body.classList.contains('tlview'));
 ['maybe','gone'].forEach(id=>document.getElementById(id).addEventListener('click',()=>{if(document.body.classList.contains('tlview'))renderT()}));
 document.body.classList.add('tlview');document.getElementById('tlv').classList.add('on');document.getElementById('tlv').setAttribute('aria-pressed','true');
@@ -1254,7 +1258,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
    if(load(PK,false))return;const mine=!load(SY,false)&&Object.keys(DG).length?{...DG}:null;Object.keys(DG).forEach(k=>delete DG[k]);Object.assign(DG,g,mine);mark(DGK,DG);mark(SY,true);renderT();if(mine)return pushGroups()}catch(e){}}
  window.__pushGroups=pushGroups;document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullGroups()});
  const fab=document.createElement('button');fab.type='button';fab.id='savefab';document.body.append(fab);
- const fabSet=(dirty,text)=>{fab.classList.toggle('dirty',dirty);fab.textContent=text||(dirty?'● שמור שינויים':'שמור שינויים')};
+ const fabSet=(dirty,text)=>{fab.classList.toggle('dirty',dirty);fab.classList.toggle('done',!dirty&&!!text);fab.textContent=text||(dirty?'● שמירה':'שמירה')};
  fabSet(DIRTY);fab.onclick=()=>{const d=document.createElement('div');d.id='cpy';
   d.innerHTML='<div class="cbox" role="alertdialog" aria-label="אישור שמירה"><p>לשמור את השינויים?</p><div class="seg2"><button type="button" class="on ok">כן, לשמור</button><button type="button" class="cx">ביטול</button></div></div>';
   document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.cx'))d.remove();else if(e.target.closest('.ok')){d.remove();re()}})};
@@ -1323,9 +1327,9 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
   document.body.append(d);d.addEventListener('click',e=>{if(e.target===d)d.remove()});d.querySelector('.cx').onclick=()=>d.remove();
   d.querySelector('.sv').onclick=()=>{d.remove();addDlg();autoSave=true};
   d.querySelector('.go').onclick=()=>{d.remove();window.open('https://docs.google.com/spreadsheets/d/'+SHEET.id+'/edit','_blank','noopener')}}
- $('gosheet').onclick=sheetDlg;$('gosheet2').onclick=()=>{closeMenus();sheetDlg()};
- $('addplace').onclick=addDlg;$('addplace2').onclick=()=>{closeMenus();addDlg()};
- const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;$('syncnow2').onclick=re;
+ $('gosheet').onclick=sheetDlg;
+ $('addplace').onclick=addDlg;
+ const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;
  booting=false;paint();pullGroups();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
 
 // ---- undo the last change, and swipe between photos ----
@@ -1371,5 +1375,24 @@ const home=()=>{clear();map.fitBounds(bounds,{padding:[30,30],animate:false})};
 document.getElementById('all').onclick=()=>{home();list.scrollTop=0};
 home();
 </script>
+
+<style>
+#bar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.mode{display:flex;flex:none;border:1px solid #c9cde0;border-radius:12px;overflow:hidden;background:#fff}
+header .mode button{margin:0;border:0;border-radius:0;min-height:44px;padding:0 14px;background:#fff;font:600 14px Heebo,sans-serif;color:#1d2440}
+header .mode button.on{background:#1d2440;color:#fff}
+.flt{display:flex;flex:1;gap:6px;min-width:0}
+header .flt button{margin:0;flex:1;min-height:44px;padding:0 6px;border-radius:12px;font-size:14px}
+header #bar #more{position:static;flex:none;width:44px;height:44px;margin:0;font-size:22px;line-height:44px}
+#bar{flex:1 1 100%;order:1}header .sync{display:none!important;order:2;flex:1 1 100%}body.edit header .sync{display:flex!important}
+header .sync button{margin:0;min-height:44px}header .sync #gosheet{padding:0 10px}
+header h1,header>p{display:none}
+body:not(.edit) .tb .tg,body:not(.edit) .tb .rs,body:not(.edit) .tb .rt,body:not(.edit) .tb .sp,body:not(.edit) .grip,body:not(.edit) #tline .bar button,body:not(.edit) .rgl+*+*{}
+body:not(.edit) .tb .tg,body:not(.edit) .tb .rs,body:not(.edit) .tb .rt,body:not(.edit) .tb .sp,body:not(.edit) .grip,body:not(.edit) #tline .bar button{display:none!important}
+body:not(.edit) .tb .ctl.chip{pointer-events:none;border-color:transparent;background:none}body:not(.edit) .tb .ctl.chip small{display:none}
+body.edit .tb .rw .tg:not(.off){width:44px;height:44px}body.edit .tb .sp{min-height:40px}body.edit #tline .bar button{min-height:40px}
+#savefab:not(.dirty):not(.done){display:none}#savefab{min-height:44px;padding:0 18px;font-size:14px}
+.tb .ds,.tb .wn,.tb .nm small,.dmh,#tline .bar,#tline .bar .m,.tb .tg,.ml,.tb .ctl.chip small{color:#454d68}
+</style>
 </body>
 </html>
