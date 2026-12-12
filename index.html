@@ -1064,11 +1064,11 @@ function setShown(k,on){shown[k]=on;const b=document.getElementById(k);b.classLi
  if(shown[k]){map.fitBounds(L.latLngBounds(others.filter(m=>kind(m)===k).map(ll)).extend(bounds),{padding:[30,30],animate:false});list.scrollTop=0}else home()});
 const ctx=document.getElementById('ctx'),more=document.getElementById('more'),moremenu=document.getElementById('moremenu');
 const closeMenus=()=>{ctx.hidden=true;moremenu.hidden=true};
-function setKind(x,k){if(k===kind(x))return;
- if(items.includes(x)&&k!=='must'){const i=items.indexOf(x),nx=items[i+1];if(nx&&cnt(nx.name)===0){COUNTS[nx.name]=Math.max(1,cnt(x.name));saveT()}}
- if(k===x.orig)delete saved[x.name];else saved[x.name]=k;store(KEY,saved);
+function mergedPlaces(n){const lead=leadOf(n),i=items.findIndex(it=>it.name===lead);if(i<0)return[];const unit=[items[i]];for(let j=i+1;j<items.length&&cnt(items[j].name)===0;j++)unit.push(items[j]);return unit}
+function setKind(x,k){const unit=items.includes(x)?mergedPlaces(x.name):[x];if(unit.every(it=>kind(it)===k))return;
+ unit.forEach(it=>{if(k===it.orig)delete saved[it.name];else saved[it.name]=k});store(KEY,saved);
  if(window.__sync)window.__sync();location.reload()}
-function openCtx(e,x){e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi><small class="menu-label">העברה לרשימה אחרת</small>`;
+function openCtx(e,x){if(items.includes(x))x=mergedPlaces(x.name)[0];e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(items.includes(x)&&mergedPlaces(x.name).length>1?mergedPlaces(x.name).map(it=>it.name).join(' + '):x.name)}</bdi><small class="menu-label">העברה לרשימה אחרת</small>`;
  const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{closeMenus();fn()};ctx.append(b);return b};
  Object.entries(KIND).forEach(([k,t])=>{const b=action(t,()=>setKind(x,k));b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',kind(x)===k);if(kind(x)===k)b.textContent+=' ✓'});
  action('הכנסה לקבוצה',()=>placeGroupSheet(x));
@@ -1139,21 +1139,21 @@ window.__gcol=n=>{const g=gcol(n);return g?` style="background:${g.c};color:${tx
 function paint(){items.forEach(it=>{const el=it.mark&&it.mark.getElement(),p=el&&el.querySelector('.pin');if(!p||p.classList.contains('on'))return;const g=gcol(it.name);p.style.background=g?g.c:'';p.style.color=g?txtOn(g.c):''})}
 function renderT(){migrateDG();paint();const S=sched(),{m,s0,tot,ex}=S,base=Math.min(0,s0),n=EI-base,tp=tline.scrollTop,TOT=S.top(EI);
  const ruler=Array.from({length:n},(_,k)=>{const i=k+base,d=dayStr(i),x=new Date(d),g=null;return`<div class="rd m${+d.slice(5,7)}${i<0?' post':''}${SEL.has(d)?' sel':''}" data-d="${d}" style="height:${H+(ex[i]||0)}px${g?';border-left:6px solid '+g.c:''}"><b>${+d.slice(8)}</b><small>${WD[x.getUTCDay()]}</small></div>`}).join('');
- const row=(it,idx,ds,lead)=>{const p=TL.places[it.name],[sc,st]=statusOf(p,ds.filter(d=>d>=AX0)),early=ds.some(d=>d<AX0);
-  return`<div class="rw${p?' rng':''}${isDad(it)?' dadc':''}${items[cur]===it?' rcur':''}" data-n="${esc(it.name)}">${lead}<span class="num">${idx+1}</span><div class="bt"><div class="nm"><span class="ic">${it.tags.map(k=>`<span title="${TAG[k][1]}" aria-label="${TAG[k][1]}">${TAG[k][0]}</span>`).join('')}</span><bdi>${esc(it.name)}</bdi>${st?`<span class="st ${sc}">${st}</span>`:''}${early?'<span class="st bad">לפני 17.3</span>':''}</div><div class="ds"><bdi>${esc(it.about||it.desc||'')}</bdi></div>${miniTL(it)}<div class="wn"><bdi>${esc(winTxt(p))}</bdi></div></div><small class="place-days">${ds.length} ${ds.length===1?'יום':'ימים'}</small><button type="button" class="place-more" data-place-menu="${esc(it.name)}" aria-label="אפשרויות עבור ${esc(it.name)}" aria-haspopup="menu">⋮</button>`};
+ const row=(it,idx,ds)=>{const p=TL.places[it.name],[sc,st]=statusOf(p,ds.filter(d=>d>=AX0)),early=ds.some(d=>d<AX0);
+  return`<div class="rw${p?' rng':''}${isDad(it)?' dadc':''}${items[cur]===it?' rcur':''}" data-n="${esc(it.name)}"><span class="num">${idx+1}</span><div class="bt"><div class="nm"><span class="ic">${it.tags.map(k=>`<span title="${TAG[k][1]}" aria-label="${TAG[k][1]}">${TAG[k][0]}</span>`).join('')}</span><bdi>${esc(it.name)}</bdi>${st?`<span class="st ${sc}">${st}</span>`:''}${early?'<span class="st bad">לפני 17.3</span>':''}</div><div class="ds"><bdi>${esc(it.about||it.desc||'')}</bdi></div>${miniTL(it)}<div class="wn"><bdi>${esc(winTxt(p))}</bdi></div></div>`};
  const blocks=items.map((it,idx)=>{const o=m[it.name];if(o.c===0)return'';const gg=DG[it.name],rgl=gg?`<b class="rgl" style="top:${S.top(o.s)-9}px;background:${gg.c};color:${txtOn(gg.c)}">${esc(gg.n)}</b>`:'';const ds=daysOf(it.name),p=TL.places[it.name];
   const mem=[];for(let j=idx+1;j<items.length&&m[items[j].name].c===0;j++)mem.push(j);
   const seg=ds.map(d=>`<i class="${d<AX0?'post':!p?'':d>=p.range[0]&&d<=p.range[1]?(p.peak&&d>=p.peak[0]&&d<=p.peak[1]?'pk':'in'):'out'}"></i>`).join('');
   const gripOf=x=>movable(x)?`<span class="tg" title="גרירה לשינוי הסדר">⠿</span>`:`<span class="tg off" ></span>`,grip=gripOf(it);
-  const rows=row(it,idx,ds,grip)+'</div>'+mem.map(j=>row(items[j],j,ds,gripOf(items[j]))+'</div>').join('');
+  const rows=row(it,idx,ds)+'</div>'+mem.map(j=>row(items[j],j,ds)+'</div>').join('');
   const hh=S.top(o.s+o.c)-S.top(o.s)-4;
-  return rgl+`<div class="tb${ds.length&&ds.every(d=>SEL.has(d))?' sel':''}${o.c===1&&!mem.length?' one':''}${mem.length?' grp':''}${items[cur]===it||mem.some(j=>items[cur]===items[j])?' cur':''}" data-n="${esc(it.name)}" style="top:${S.top(o.s)}px;height:${hh}px${gg?`;background:color-mix(in srgb,${gg.c} 16%,#fff);box-shadow:inset -6px 0 0 ${gg.c}`:''}"><span class="seg">${seg}</span><div class="rows">${rows}</div>${items[cur]===it?`${idx?'<i class="rt" title="משיכה למעלה מאחדת עם המקום שלמעלה"></i>':''}`:''}<i class="rs" title="משיכה למטה מאחדת עם המקום שלמטה, למעלה מקצרת"></i></div>`}).join('');
+  return rgl+`<div class="tb${ds.length&&ds.every(d=>SEL.has(d))?' sel':''}${o.c===1&&!mem.length?' one':''}${mem.length?' grp':''}${items[cur]===it||mem.some(j=>items[cur]===items[j])?' cur':''}" data-n="${esc(it.name)}" style="top:${S.top(o.s)}px;height:${hh}px${gg?`;background:color-mix(in srgb,${gg.c} 16%,#fff);box-shadow:inset -6px 0 0 ${gg.c}`:''}"><span class="seg">${seg}</span>${grip}<div class="rows">${rows}</div><div class="block-tools"><small class="place-days">${o.c} ${o.c===1?'יום':'ימים'}</small><button type="button" class="place-more" data-place-menu="${esc(it.name)}" aria-label="אפשרויות עבור ${mem.length?'האיחוד':esc(it.name)}" aria-haspopup="menu">⋮</button></div>${items[cur]===it?`${idx?'<i class="rt" title="משיכה למעלה מאחדת עם המקום שלמעלה"></i>':''}`:''}<i class="rs" title="משיכה למטה מאחדת עם המקום שלמטה, למעלה מקצרת"></i></div>`}).join('');
  const fl=['maybe','gone'].filter(k=>shown[k]).map(k=>{const xs=others.filter(m=>kind(m)===k&&!(k==='maybe'&&TL.places[m.name]));return xs.length?`<div class="dmh">${KIND[k]} (${xs.length})</div>`+xs.map(x=>`<div class="dm" data-m="${esc(x.name)}"><button type="button" class="place-more" data-place-menu="${esc(x.name)}" aria-label="אפשרויות עבור ${esc(x.name)}" aria-haspopup="menu">⋮</button><span class="dn"><bdi>${esc(x.name)}</bdi></span><small><bdi>${esc(x.area)}${TL.places[x.name]?' · '+esc(winTxt(TL.places[x.name])):''}</bdi></small></div>`).join(''):''}).join('');
  const dm=dated().map(x=>`<div class="dm" data-m="${esc(x.name)}"><button type="button" class="place-more" data-place-menu="${esc(x.name)}" aria-label="אפשרויות עבור ${esc(x.name)}" aria-haspopup="menu">⋮</button><span class="dn"><bdi>${esc(x.name)}</bdi></span>${miniTL(x).replace(/<div class="mw">.*$/,'</div>')}<small><bdi>${esc(winTxt(TL.places[x.name]))}</bdi></small></div>`).join('');
  tline.innerHTML=`<div class="bar"><span>הרצף מסתיים ב21.4. תוספת יום מזיזה את המקומות הקודמים למרץ</span><span>סך הכול <b>${tot}</b> ימים${s0<0?` <span class="warn">מתחיל ${-s0===1?'יום':-s0+' ימים'} לפני 17.3</span>`:s0>0?` · ${s0===1?'יום אחד פנוי':s0+' ימים פנויים'} בהתחלה`:''}</span><button type="button" data-reset="1">איפוס ימים</button></div>${document.body.classList.contains('selmode')?'<div class="gbar">'+(SEL.size?`<button type="button" data-grp="1">הגדרת קבוצה (${SEL.size})</button>`:'<span class="ghint">לחצי על מקומות או על תאריכים כדי לבחור</span>')+'<button type="button" data-selmode="1">ביטול</button></div>':''}<div class="tl"><div class="ruler">${ruler}</div><div class="stack" style="height:${TOT}px">${blocks}</div></div>${dm?`<div class="dmh">אולי תלויי תאריך, בשחור במפה</div>${dm}`:''}${fl}`;tline.scrollTop=tp;if(!window.__tlFirst){const f=tline.querySelector('.tb');if(f){window.__tlFirst=1;tline.scrollTop=Math.max(0,f.getBoundingClientRect().top-tline.getBoundingClientRect().top+tline.scrollTop-8)}}}
 const saveT=()=>store(CKEY,COUNTS);
 const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));saveT();renderDates();renderT()};
- function daySheet(n){const old=document.getElementById('dsh');if(old)old.remove();
+ function daySheet(n){n=leadOf(n);const old=document.getElementById('dsh');if(old)old.remove();
   const i=items.findIndex(x=>x.name===n);if(i<0)return;const c=cnt(n),mem=[];for(let j=i+1;j<items.length&&cnt(items[j].name)===0;j++)mem.push(j);
   let prev=null;for(let j=i-1;j>=0;j--)if(cnt(items[j].name)>0){prev=items[j];break}
   const nx=items[i+1+mem.length]||null,d=document.createElement('div');d.id='dsh';
@@ -1168,7 +1168,7 @@ const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));sa
    if(b.classList.contains('done')){fin();return}
    if(b.dataset.a){setCnt(n,cnt(n)+(b.dataset.a==='+'?1:-1));daySheet(n);return}
    if(b.dataset.k){setCnt(n,+b.dataset.k);daySheet(n);return}
-   if(b.dataset.un){setCnt(b.dataset.un,1);daySheet(n);return}
+   if(b.dataset.un){detachPlaces([b.dataset.un]);daySheet(n);return}
    if(b.dataset.mp){COUNTS[n]=0;saveT();ref();return}
    if(b.dataset.mn){COUNTS[nx.name]=0;saveT();ref();return}})}
 function groupPicker(names){
@@ -1185,16 +1185,16 @@ function groupPicker(names){
   const g=choice.value===''?null:existing[+choice.value],n=g?g.n:nm.value.trim();if(!n){err.textContent='כתבי שם לקבוצה';nm.focus();return}if(!selected.size){err.textContent='בחרי לפחות מקום אחד';return}
   selected.forEach(p=>{DG[p]={n,c:color}});saveGroups();SEL.clear();document.body.classList.remove('selmode');d.remove();renderT()};update();choice.focus()}
 function grpSheet(){const names=[...new Set([...SEL].map(placeAt).filter(Boolean))];groupPicker(names)}
-function placeGroupSheet(x){groupPicker([x.name])}
+function placeGroupSheet(x){groupPicker(items.includes(x)?mergedPlaces(x.name).map(it=>it.name):[x.name])}
 function saveGroups(){store(DGK,DG);if(window.__sync)window.__sync()}
-function removeGroupSheet(x){document.getElementById('dsh')?.remove();const lead=leadOf(x.name),i=items.findIndex(it=>it.name===lead),merged=[];
- for(let j=i+1;j<items.length&&cnt(items[j].name)===0;j++)merged.push(items[j].name);
- const g=gcol(x.name),named=g?[...items,...others].filter(it=>gcol(it.name)?.n===g.n).map(it=>it.name):[],names=[...new Set([...named,...merged])];
+function detachPlaces(names){const wanted=new Set(names),unit=mergedPlaces(names[0]),head=unit[0],duration=head?Math.max(1,cnt(head.name)):1;
+ const detached=items.filter(it=>wanted.has(it.name)),remaining=unit.filter(it=>!wanted.has(it.name));
+ if(head&&unit.length>1){const start=items.indexOf(head);items.splice(start,unit.length,...remaining,...detached)}
+ if(remaining.length){COUNTS[remaining[0].name]=duration;remaining.slice(1).forEach(it=>COUNTS[it.name]=0);const g=head&&gcol(head.name);if(g&&!DG[remaining[0].name])DG[remaining[0].name]={...g}}
+ names.forEach(n=>{delete DG[n];COUNTS[n]=1});saveGroups();saveT();store(OKEY,items.map(it=>it.name));clear();relink();layout()}
+function removeGroupSheet(x){document.getElementById('dsh')?.remove();const unit=mergedPlaces(x.name),g=gcol(x.name),names=unit.length>1?unit.map(it=>it.name):(g?[...items,...others].filter(it=>gcol(it.name)?.n===g.n).map(it=>it.name):[x.name]);
  const d=document.createElement('div');d.id='dsh';d.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="הוצא מקומות מהקבוצה"><h3>הוצא מקומות מהקבוצה</h3><div class="group-places">${names.map((n,i)=>`<label><input type="checkbox" value="${i}"><bdi>${esc(n)}</bdi></label>`).join('')}</div><small class="group-error" role="alert"></small><div class="mg"><button type="button" class="done" data-remove>הוצא</button><button type="button" data-cancel>ביטול</button></div></div>`;document.body.append(d);
- d.onclick=e=>{if(e.target===d||e.target.closest('[data-cancel]')){d.remove();return}if(!e.target.closest('[data-remove]'))return;const selected=[...d.querySelectorAll('input:checked')].map(b=>names[+b.value]);if(!selected.length){d.querySelector('.group-error').textContent='בחרי מקומות להוצאה';return}
-  selected.forEach(n=>{delete DG[n];if(cnt(n)===0)COUNTS[n]=1});
-  if(selected.includes(lead)&&merged.length){const nx=merged.find(n=>!selected.includes(n));if(nx){COUNTS[nx]=Math.max(1,cnt(lead));COUNTS[lead]=1;if(g&&!DG[nx])DG[nx]={...g}}}
-  saveGroups();saveT();d.remove();renderDates();renderT()}}
+ d.onclick=e=>{if(e.target===d||e.target.closest('[data-cancel]')){d.remove();return}if(!e.target.closest('[data-remove]'))return;const selected=[...d.querySelectorAll('input:checked')].map(b=>names[+b.value]);if(!selected.length){d.querySelector('.group-error').textContent='בחרי מקומות להוצאה';return}d.remove();detachPlaces(selected)}}
 
 tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||!document.body.classList.contains('selmode'))return;e.preventDefault();
  const cells=[...tline.querySelectorAll('.rd')],add=!SEL.has(c.dataset.d);let last=cells.indexOf(c);
@@ -1205,7 +1205,7 @@ tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||
 {let t=null,x0=0,y0=0,rw=null;const stop=()=>{clearTimeout(t);t=null};
  const itOf=e=>{const r=e.target.closest&&e.target.closest('.tb .rw');return r?items.find(x=>x.name===r.dataset.n):null};
  tline.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||document.body.classList.contains('selmode')||!document.body.classList.contains('edit')||e.target.closest('.tg,.rs,.rt,button'))return;const it=itOf(e);if(!it)return;x0=e.clientX;y0=e.clientY;
-  t=setTimeout(()=>{t=null;const g=tline.querySelector('.rw[data-n="'+CSS.escape(it.name)+'"] .tg');if(!g)return;held=true;startTimelineDrag({clientX:x0,clientY:y0,longPress:true,preventDefault(){}},g);if(navigator.vibrate)navigator.vibrate(15)},500)});
+  t=setTimeout(()=>{t=null;const g=tline.querySelector('.tb[data-n="'+CSS.escape(leadOf(it.name))+'"] > .tg');if(!g)return;held=true;startTimelineDrag({clientX:x0,clientY:y0,longPress:true,preventDefault(){}},g);if(navigator.vibrate)navigator.vibrate(15)},500)});
  tline.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
  ['pointerup','pointercancel'].forEach(n=>tline.addEventListener(n,stop));
  tline.addEventListener('contextmenu',e=>{const it=itOf(e);if(it)openCtx(e,it)})}
@@ -1234,10 +1234,10 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(tgt){COUNTS[tgt]=0;saveT();renderDates();renderT()}else mark(null)};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
  const g=e.target.closest('.tg');if(!g||g.classList.contains('off'))return;startTimelineDrag(e,g)});
-function startTimelineDrag(e,g){e.preventDefault();clear();const tb=g.closest('.tb'),it=items.find(x=>x.name===g.closest('.rw').dataset.n),from=items.indexOf(it),px=e.clientX,py=e.clientY,stack=tline.querySelector('.stack');tb.classList.add('drag');
+function startTimelineDrag(e,g){e.preventDefault();clear();const tb=g.closest('.tb'),it=items.find(x=>x.name===tb.dataset.n),from=items.indexOf(it),px=e.clientX,py=e.clientY,stack=tline.querySelector('.stack');tb.classList.add('drag');
  const line=document.createElement('div');line.className='dropline';stack.append(line);let to=from;
  let host=null,pend=null,ready=false,tm=null,last=null;
- const row=g.closest('.rw'),inGrp=tb.classList.contains('grp'),gm=inGrp&&row===tb.querySelector('.rw'),GI=(()=>{const a=[it];if(gm)for(let j=from+1;j<items.length&&cnt(items[j].name)===0;j++)a.push(items[j]);return a})(),el=inGrp&&!gm?row:tb,grab=py-el.getBoundingClientRect().top,H0=el.offsetHeight+4;
+ const row=tb.querySelector('.rw'),inGrp=tb.classList.contains('grp'),gm=inGrp,GI=(()=>{const a=[it];if(gm)for(let j=from+1;j<items.length&&cnt(items[j].name)===0;j++)a.push(items[j]);return a})(),el=inGrp&&!gm?row:tb,grab=py-el.getBoundingClientRect().top,H0=el.offsetHeight+4;
  let ghost,live=false;if(inGrp&&!gm){ghost=document.createElement('div');ghost.className='tb grp';const w=document.createElement('div');w.className='rows';w.append(row.cloneNode(true));ghost.append(w);ghost.style.height=(H0-4)+'px'}else{ghost=tb.cloneNode(true);ghost.classList.remove('drag')}
  ghost.removeAttribute('data-n');ghost.classList.add('ghost');
  // try the drop on a copy of the order and day counts, then put everything back
@@ -1488,4 +1488,13 @@ header #syncst.bad{margin:0;padding:0 2px;font-size:11.5px}
 #dsh .group-places{max-height:35vh;overflow:auto;border-block:1px solid #e2e4ed}#dsh .group-places label{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 2px;cursor:pointer}#dsh .group-places label[hidden]{display:none}#dsh .group-places input{width:20px;height:20px;flex:none;accent-color:#1d2440}#dsh .group-places bdi{overflow-wrap:anywhere;min-width:0}
 #dsh .group-error{color:#b3261e;font-size:13px}.tb .rw{-webkit-touch-callout:none;user-select:none}.stop.dad .grip{display:flex}
 @media(max-width:760px){.tb .rw .tg{margin-inline-start:0!important;width:24px!important;flex-basis:24px}.tb .rw .place-more{width:32px}.tb .rw{gap:4px}.place-days{font-size:10px}}
+</style>
+
+<style>
+.tb > .tg{align-self:center;touch-action:none;cursor:grab;flex:none;width:24px;text-align:center;margin-inline-start:4px}
+.tb .block-tools{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;gap:2px;min-width:36px;align-self:stretch}
+.tb .block-tools .place-days{font-size:11px}.tb .block-tools .place-more{position:relative;z-index:5}
+.tb .block-tools .place-more:focus-visible{outline:2px solid #c62f69;outline-offset:-3px}
+body.edit .tb > .tg:not(.off){height:44px;display:grid;place-items:center}
+@media(max-width:760px){.tb > .tg{width:24px;margin-inline-start:0}.tb .block-tools{min-width:32px}.tb .block-tools .place-more{width:32px}}
 </style>
