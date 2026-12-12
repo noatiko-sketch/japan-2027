@@ -1,0 +1,2 @@
+[functions.resolve-map-link]
+verify_jwt = false # The function validates the publishable apikey header itself.

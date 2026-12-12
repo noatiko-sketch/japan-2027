@@ -866,23 +866,27 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(w
 // ---- the sheet is the source: its last read is applied before the page is built ----
 const SHEET={id:'1l83RsoefHBJ7J7o0gouTrasESflnZN5sqodSEusxKyg',tab:'מסלול',bridge:'https://ltkmaavbwpwhqlwicdet.supabase.co/rest/v1/route?id=eq.1',key:'sb_publishable_kgSfSevaOLwUrc07YJ9n8A_rT7fnRND'};
 const SKEY='japan2027-sheet',EXKEY='japan2027-extra',DKEY='japan2027-dirty',HE2K={'חובה':'must','אולי':'maybe','ירדו':'gone'},K2HE={must:'חובה',maybe:'אולי',gone:'ירדו'};
-const SHROWS=load(SKEY,null),EXTRA=load(EXKEY,[]),DIRTY=load(DKEY,false)===true,NOTES={},ADDED={},ADDED0='2026-12-08';
+const SHROWS=load(SKEY,null),EXTRA=load(EXKEY,[]),DIRTY=load(DKEY,false)===true||load('japan2027-dg-pending',false)===true||EXTRA.length>0,NOTES={},ADDED={},ADDED0='2026-12-08';
+// Keep a recovery copy before migrating an existing unsaved draft.
+if(DIRTY&&!load('japan2027-draft-backup-v1',null)){try{localStorage.setItem('japan2027-draft-backup-v1',JSON.stringify(Object.fromEntries(['japan2027-sheet','japan2027-extra','japan2027-order','japan2027-counts','japan2027-class','japan2027-dg'].map(k=>[k,localStorage.getItem(k)]))))}catch(e){}}
 const addedLine=n=>{const d=String(ADDED[n]||ADDED0).split('-');return `<p class="m">נוסף ב ${+d[2]}.${+d[1]}.${d[0]}</p>`};
 (function(){const known=new Map([...items,...maybe,...gone].map(x=>[x.name,x])),rows=SHROWS&&!DIRTY?SHROWS:[];
- rows.concat(EXTRA).forEach(r=>{if(r.note)NOTES[r.name]=r.note;if(r.d)ADDED[r.name]=r.d});
+ (SHROWS||[]).concat(EXTRA).forEach(r=>{if(r.note)NOTES[r.name]=r.note;if(r.d)ADDED[r.name]=r.d});
  const GEO=load('japan2027-geo',{});window.__needgeo=[];
  const add=r=>{if(known.has(r.name))return;if(!isFinite(r.lat)||!isFinite(r.lng)){const g=GEO[r.name];if(g){r.lat=g[0];r.lng=g[1]}else{if(r.name&&!window.__needgeo.includes(r.name))window.__needgeo.push(r.name);return}}const st=HE2K[r.k]||'maybe';
   const o={id:0,name:r.name,area:r.area||'',note:'',lat:r.lat,lng:r.lng,point:'',photos:[],about:r.note||'',desc:r.note||'',url:'https://www.google.com/maps/search/?api=1&query='+r.lat+','+r.lng,tags:[],state:st,z:13,date:'ללא תאריך',added:true};
   known.set(r.name,o);(st==='must'?items:st==='gone'?gone:maybe).push(o)};
  (SHROWS||[]).forEach(add);EXTRA.forEach(add);
- {const sv0=load('japan2027-class',{});[maybe,gone].forEach(arr=>{for(let i=arr.length-1;i>=0;i--){const x=arr[i];if(sv0[x.name]==='must'){arr.splice(i,1);x.state='must';x.n=items.length+1;x.date=x.date||'ללא תאריך';x.desc=x.desc||x.about||'';x.tags=x.tags||[];x.photos=x.photos||[];x.point=x.point||'';x.z=x.z||13;items.push(x)}}})}
- {const sv1=load('japan2027-class',{});for(let i=items.length-1;i>=0;i--){const x=items[i],k=sv1[x.name];if(k==='maybe'||k==='gone'){items.splice(i,1);x.area=x.area||x.date||'';x.about=x.about||x.desc||'';(k==='gone'?gone:maybe).push(x)}}items.forEach((x,i)=>x.n=i+1)}
+ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ const sv=load('japan2027-class',{});
+ if(rows.length){rows.forEach(r=>{const x=known.get(r.name),k=HE2K[r.k];if(!x||!k)return;if(k===x.state)delete sv[r.name];else sv[r.name]=k});put('japan2027-class',sv)}
+ const all=[...known.values()];items.length=maybe.length=gone.length=0;
+ all.forEach(x=>{const k=sv[x.name]||x.state;x.area=x.area||x.date||'';x.date=x.date||'ללא תאריך';x.point=x.point||'';x.about=x.about||x.desc||'';x.desc=x.desc||x.about||'';x.tags=x.tags||[];x.photos=x.photos||[];x.z=x.z||13;delete x.n;(k==='must'?items:k==='gone'?gone:maybe).push(x)});
+ items.forEach((x,i)=>x.n=i+1);
  if(!rows.length)return;
- const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},inItems=n=>items.some(x=>x.name===n);
- const must=[...new Set(rows.filter(r=>r.k==='חובה'&&inItems(r.name)).map(r=>r.name))];
+ const must=rows.filter(r=>r.k==='חובה').map(r=>r.name);
  put('japan2027-order',[...must,...items.map(x=>x.name).filter(n=>!must.includes(n))]);
- const cs=load('japan2027-counts',{});rows.forEach(r=>{if(inItems(r.name)){if(r.c==null||isNaN(r.c))delete cs[r.name];else cs[r.name]=r.c}});put('japan2027-counts',cs);
- const sv=load('japan2027-class',{});rows.forEach(r=>{const x=known.get(r.name),k=HE2K[r.k];if(!x||!k)return;if(k===x.state)delete sv[r.name];else sv[r.name]=k});put('japan2027-class',sv)})();
+ const cs={};rows.forEach(r=>{if(r.c!=null&&!isNaN(r.c))cs[r.name]=r.c});put('japan2027-counts',cs)})();
 const cache=load(LKEY,{}),asked={},KAMI='רכב פרטי לא נכנס לקמיקוצ\'י. חונים ב Sawando או ב Hirayu וממשיכים באוטובוס או במונית. המספר כאן הוא לפי הכביש בלבד.';
 // a saved order is used only if it holds exactly the same places
 const saveOrder=load(OKEY,null);
@@ -980,7 +984,7 @@ addEventListener('pointerdown',e=>{touch=e.pointerType==='touch';held=false},tru
 addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
 function holdable(b,x){let t=null,x0=0,y0=0;const stop=()=>{clearTimeout(t);t=null};
  b.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('.grip'))return;x0=e.clientX;y0=e.clientY;
-  t=setTimeout(()=>{t=null;openCtx({preventDefault(){},clientX:x0,clientY:y0},x);held=true;if(navigator.vibrate)navigator.vibrate(15)},500)});
+  t=setTimeout(()=>{t=null;if(!movable(x))return;held=true;startDrag({button:0,clientX:x0,clientY:y0,longPress:true,preventDefault(){},stopPropagation(){}},x);if(navigator.vibrate)navigator.vibrate(15)},500)});
  b.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
  ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,stop))}
 const phIcon=it=>{if(!it.photos||!it.photos.length)return null;const e=document.createElement('div');e.className='phb';e.style.backgroundImage='url("'+imgUrl(it.photos[0],120)+'")';return L.divIcon({className:'',html:e,iconSize:[38,38],iconAnchor:[19,19],popupAnchor:[0,-22]})};
@@ -1002,6 +1006,7 @@ items.forEach(it=>{
  b.innerHTML=`<span class="grip" title="גרירה לשינוי הסדר" aria-hidden="true">⠿</span><span class="num">${it.n}</span><span><bdi class="name">${esc(it.name)}</bdi> ${marksOf(it)}<span class="date"><bdi>${esc(it.date)}</bdi></span><span class="win"><bdi></bdi></span></span>${CHEV}`;
  const gal=gallery();it.gal=gal;it.groups=[];b.onclick=e=>{if(e.target.closest('.grip'))return;select(items.indexOf(it));toggle(b,gal,it)};
  b.onkeydown=e=>{if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&movable(it)){e.preventDefault();const i=items.indexOf(it);move(i,i+(e.key==='ArrowUp'?-1:1));b.focus()}};
+ b.insertAdjacentHTML('beforeend',`<span role="button" tabindex="0" class="place-more" data-place-menu="${esc(it.name)}" aria-label="אפשרויות עבור ${esc(it.name)}">⋮</span>`);
  b.querySelector('.grip').onpointerdown=e=>startDrag(e,it);
  it.mark=L.marker(ll(it),{icon:icon(it.n),title:it.n+'. '+it.name}).addTo(map).bindPopup(()=>popHtml(it),{maxWidth:290,autoPan:true}).on('click',()=>select(items.indexOf(it),true));
 });
@@ -1014,7 +1019,7 @@ const others=maybe.concat(gone),layer=L.layerGroup().addTo(map),shown={maybe:fal
  const g=items.map(it=>{const d=document.createElement('div');d.className='mgroup';it.groups.push(d);groups.push(d);return d});
  data.forEach(m=>{m.cls=tone(m);m.near=items.reduce((best,it,i)=>far(m,it)<far(m,items[best])?i:best,0)});
  [...data].sort((a,b)=>far(a,items[a.near])-far(b,items[b.near])).forEach(m=>{const b=document.createElement('button');b.className='stop '+m.cls;b.innerHTML=`<span class="num"></span><span><bdi class="name">${esc(m.name)}</bdi> ${marksOf(m)}<span class="date"><bdi>${esc(m.area)}</bdi></span></span>${CHEV}`;
-  const gal=gallery();b.onclick=()=>{pickMaybe(m);toggle(b,gal,m)};b.oncontextmenu=e=>openCtx(e,m);holdable(b,m);m.box=document.createElement('div');m.box.append(b,gal);g[m.near].append(m.box);m.row=b;
+  b.insertAdjacentHTML('beforeend',`<span role="button" tabindex="0" class="place-more" data-place-menu="${esc(m.name)}" aria-label="אפשרויות עבור ${esc(m.name)}">⋮</span>`);const gal=gallery();b.onclick=()=>{pickMaybe(m);toggle(b,gal,m)};b.oncontextmenu=e=>openCtx(e,m);holdable(b,m);m.box=document.createElement('div');m.box.append(b,gal);g[m.near].append(m.box);m.row=b;
   m.mark=L.marker(ll(m),{icon:dot(false,m.cls),title:m.name}).bindPopup(()=>`${hero(m)}<h2><bdi>${esc(m.name)}</bdi></h2>${acts(m)}${miniTL(m)}${popTags(m)}<p class="m"><bdi>${esc(m.area)}</bdi></p><p>${esc(m.about)}</p>${extras(m,'x')}${m.point?`<p class="m">נקודת הסימון: ${esc(m.point)}</p>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}" target="_blank" rel="noopener">פתיחה ב Google Maps</a>${addedLine(m.name)}`,{maxWidth:290,maxHeight:380}).on('click',()=>pickMaybe(m,true))});
 });
 // the list, pins, line and totals are drawn from the current order
@@ -1034,7 +1039,7 @@ function layout(){const top=list.scrollTop;legEls.forEach(e=>e.remove());legEls.
  renderDates();renderT();line.setLatLngs(items.map(ll));paintLegs();totals();list.scrollTop=top;
  // one request at a time, the public routing server is rate limited
  (async()=>{for(let i=0;i<legs.length;i++)if(legs[i].fresh&&legs[i].km==null){await measure(i);await new Promise(r=>setTimeout(r,1100))}})()}
-const movable=x=>x.n&&kind(x)==='must'&&!isDad(x);
+const movable=x=>items.includes(x)&&kind(x)==='must';
 function move(from,to){if(to<0||to>=items.length||to===from)return;clear();const [x]=items.splice(from,1);items.splice(to,0,x);store(OKEY,items.map(y=>y.name));relink();layout()}
 function startDrag(e,it){if(e.button||!movable(it))return;e.preventDefault();e.stopPropagation();clear();closeMenus();
  let y=e.clientY,gap=null,done=false;it.row.classList.add('moving');document.body.classList.add('drag');
@@ -1046,7 +1051,11 @@ function startDrag(e,it){if(e.button||!movable(it))return;e.preventDefault();e.s
  const end=ev=>{if(done)return;done=true;clearInterval(timer);removeEventListener('pointermove',onMove);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
   unmark();it.row.classList.remove('moving');document.body.classList.remove('drag');
   if(ev.type==='pointerup'&&gap!==null){const from=items.indexOf(it);move(from,gap>from?gap-1:gap)}};
- addEventListener('pointermove',onMove);addEventListener('pointerup',end);addEventListener('pointercancel',end)}
+ bindSortEvents(e,onMove,end)}
+function bindSortEvents(start,move,end){
+ const touchMove=ev=>{if(!start.longPress)return;ev.preventDefault();const p=ev.touches[0];if(p)move(p)},finish=ev=>{cleanup();const p=ev.changedTouches?.[0]||ev;end({type:ev.type==='touchend'?'pointerup':ev.type==='touchcancel'?'pointercancel':ev.type,clientX:p.clientX,clientY:p.clientY})};
+ const cleanup=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',finish);removeEventListener('pointercancel',finish);removeEventListener('touchmove',touchMove);removeEventListener('touchend',finish);removeEventListener('touchcancel',finish)};
+ if(start.longPress){addEventListener('touchmove',touchMove,{passive:false});addEventListener('touchend',finish);addEventListener('touchcancel',finish)}else{addEventListener('pointermove',move);addEventListener('pointerup',finish);addEventListener('pointercancel',finish)}}
 // a place marked as must is always shown; maybe and gone follow their buttons
 function refresh(){others.forEach(m=>{const k=kind(m),d=k==='maybe'&&TL.places[m.name],v=k==='must'||shown[k];m.box.hidden=!v;if(v||d)layer.addLayer(m.mark);else layer.removeLayer(m.mark);if(k!=='must')m.mark.setIcon(dot(false,d?'k-dated':m.cls))});
  groups.forEach(g=>g.hidden=![...g.children].some(c=>!c.hidden))}
@@ -1055,12 +1064,20 @@ function setShown(k,on){shown[k]=on;const b=document.getElementById(k);b.classLi
  if(shown[k]){map.fitBounds(L.latLngBounds(others.filter(m=>kind(m)===k).map(ll)).extend(bounds),{padding:[30,30],animate:false});list.scrollTop=0}else home()});
 const ctx=document.getElementById('ctx'),more=document.getElementById('more'),moremenu=document.getElementById('moremenu');
 const closeMenus=()=>{ctx.hidden=true;moremenu.hidden=true};
-function setKind(x,k){if(k===x.orig)delete saved[x.name];else saved[x.name]=k;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
- clear();const t=tone(x);x.row.classList.remove('dad','k-must','k-maybe','k-gone');if(t)x.row.classList.add(t);
- if(x.n){x.mark.setIcon(icon(x.n))}else{x.cls=t;x.mark.setIcon(dot(false,t));if(k!=='must')setShown(k,true);refresh()}}
-function openCtx(e,x){if(!document.body.classList.contains('edit'))return;e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi>`;
- Object.entries(KIND).forEach(([k,t])=>{const b=document.createElement('button');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',kind(x)===k);b.dataset.k=k;
-  b.innerHTML=`<span class="sw k-${k}"></span>${t}${kind(x)===k?'<span class="tick">✓</span>':''}`;b.onclick=()=>{closeMenus();setKind(x,k);if(items.includes(x)&&k!=='must'){try{localStorage.setItem(DKEY,'true')}catch(e){}location.reload()}};ctx.append(b)});
+function setKind(x,k){if(k===kind(x))return;
+ if(items.includes(x)&&k!=='must'){const i=items.indexOf(x),nx=items[i+1];if(nx&&cnt(nx.name)===0){COUNTS[nx.name]=Math.max(1,cnt(x.name));saveT()}}
+ if(k===x.orig)delete saved[x.name];else saved[x.name]=k;store(KEY,saved);
+ if(window.__sync)window.__sync();location.reload()}
+function openCtx(e,x){e.preventDefault();closeMenus();const sheet=touch||innerWidth<=760;ctx.classList.toggle('sheet',sheet);ctx.innerHTML=`<bdi class="who">${esc(x.name)}</bdi><small class="menu-label">העברה לרשימה אחרת</small>`;
+ const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{closeMenus();fn()};ctx.append(b);return b};
+ Object.entries(KIND).forEach(([k,t])=>{const b=action(t,()=>setKind(x,k));b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',kind(x)===k);if(kind(x)===k)b.textContent+=' ✓'});
+ action('הכנסה לקבוצה',()=>placeGroupSheet(x));
+ if(items.includes(x)){
+  action('כמות ימים',()=>daySheet(x.name));
+  const lead=leadOf(x.name),i=items.findIndex(it=>it.name===lead),members=items.slice(i+1).filter((it,j,a)=>a.slice(0,j+1).every(y=>cnt(y.name)===0));
+  if(members.length||gcol(x.name))action('הוצא מקומות מהקבוצה',()=>removeGroupSheet(x));
+  const nx=items[i+1+members.length];if(nx)action('איחוד עם היום שאחרי',()=>{COUNTS[nx.name]=0;saveT();renderDates();renderT()});
+ }
  ctx.hidden=false;let px=e.clientX,py=e.clientY;if(!px&&!py){const r=x.row.getBoundingClientRect();px=r.left+40;py=r.top+20}
  ctx.style.left=Math.max(6,Math.min(px,innerWidth-ctx.offsetWidth-6))+'px';ctx.style.top=Math.max(6,Math.min(py,innerHeight-ctx.offsetHeight-6))+'px'}
 more.onclick=()=>{const open=moremenu.hidden;closeMenus();moremenu.hidden=!open};
@@ -1115,7 +1132,7 @@ const rgOf=x=>{let b=0,bd=1e9;RGS.forEach((r,i)=>{const dy=x.lat-r[1],dx=(x.lng-
 const DGK='japan2027-dg';let DG=load(DGK,{});const SEL=new Set();
 const txtOn=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#1d2440':'#fff'};
 const leadOf=n=>{let k=items.findIndex(x=>x.name===n);if(k<0)return n;const S=sched();while(k>0&&S.m[items[k].name].c===0)k--;return items[k].name};
-const gcol=n=>DG[leadOf(n)];
+const gcol=n=>DG[n]||DG[leadOf(n)];
 const placeAt=d=>{const S=sched();for(const it of items){const o=S.m[it.name];if(o.c>0){const a=Math.round((Date.parse(d)-Date.parse(AX0))/864e5);if(a>=o.s&&a<o.s+o.c)return it.name}}return null};
 function migrateDG(){const ks=Object.keys(DG).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k));if(!ks.length)return;ks.forEach(k=>{const v=DG[k],p=placeAt(k);delete DG[k];if(p&&!DG[p])DG[p]=v});store(DGK,DG);window.__pushGroups&&window.__pushGroups()}
 window.__gcol=n=>{const g=gcol(n);return g?` style="background:${g.c};color:${txtOn(g.c)}"`:''};
@@ -1123,16 +1140,16 @@ function paint(){items.forEach(it=>{const el=it.mark&&it.mark.getElement(),p=el&
 function renderT(){migrateDG();paint();const S=sched(),{m,s0,tot,ex}=S,base=Math.min(0,s0),n=EI-base,tp=tline.scrollTop,TOT=S.top(EI);
  const ruler=Array.from({length:n},(_,k)=>{const i=k+base,d=dayStr(i),x=new Date(d),g=null;return`<div class="rd m${+d.slice(5,7)}${i<0?' post':''}${SEL.has(d)?' sel':''}" data-d="${d}" style="height:${H+(ex[i]||0)}px${g?';border-left:6px solid '+g.c:''}"><b>${+d.slice(8)}</b><small>${WD[x.getUTCDay()]}</small></div>`}).join('');
  const row=(it,idx,ds,lead)=>{const p=TL.places[it.name],[sc,st]=statusOf(p,ds.filter(d=>d>=AX0)),early=ds.some(d=>d<AX0);
-  return`<div class="rw${p?' rng':''}${isDad(it)?' dadc':''}${items[cur]===it?' rcur':''}" data-n="${esc(it.name)}">${lead}<span class="num">${idx+1}</span><div class="bt"><div class="nm"><span class="ic">${it.tags.map(k=>`<span title="${TAG[k][1]}" aria-label="${TAG[k][1]}">${TAG[k][0]}</span>`).join('')}</span><bdi>${esc(it.name)}</bdi>${st?`<span class="st ${sc}">${st}</span>`:''}${early?'<span class="st bad">לפני 17.3</span>':''}</div><div class="ds"><bdi>${esc(it.about||it.desc||'')}</bdi></div>${miniTL(it)}<div class="wn"><bdi>${esc(winTxt(p))}</bdi></div></div>`};
+  return`<div class="rw${p?' rng':''}${isDad(it)?' dadc':''}${items[cur]===it?' rcur':''}" data-n="${esc(it.name)}">${lead}<span class="num">${idx+1}</span><div class="bt"><div class="nm"><span class="ic">${it.tags.map(k=>`<span title="${TAG[k][1]}" aria-label="${TAG[k][1]}">${TAG[k][0]}</span>`).join('')}</span><bdi>${esc(it.name)}</bdi>${st?`<span class="st ${sc}">${st}</span>`:''}${early?'<span class="st bad">לפני 17.3</span>':''}</div><div class="ds"><bdi>${esc(it.about||it.desc||'')}</bdi></div>${miniTL(it)}<div class="wn"><bdi>${esc(winTxt(p))}</bdi></div></div><small class="place-days">${ds.length} ${ds.length===1?'יום':'ימים'}</small><button type="button" class="place-more" data-place-menu="${esc(it.name)}" aria-label="אפשרויות עבור ${esc(it.name)}" aria-haspopup="menu">⋮</button>`};
  const blocks=items.map((it,idx)=>{const o=m[it.name];if(o.c===0)return'';const gg=DG[it.name],rgl=gg?`<b class="rgl" style="top:${S.top(o.s)-9}px;background:${gg.c};color:${txtOn(gg.c)}">${esc(gg.n)}</b>`:'';const ds=daysOf(it.name),p=TL.places[it.name];
   const mem=[];for(let j=idx+1;j<items.length&&m[items[j].name].c===0;j++)mem.push(j);
   const seg=ds.map(d=>`<i class="${d<AX0?'post':!p?'':d>=p.range[0]&&d<=p.range[1]?(p.peak&&d>=p.peak[0]&&d<=p.peak[1]?'pk':'in'):'out'}"></i>`).join('');
   const gripOf=x=>movable(x)?`<span class="tg" title="גרירה לשינוי הסדר">⠿</span>`:`<span class="tg off" ></span>`,grip=gripOf(it);
-  const rows=row(it,idx,ds,grip)+(mem.length?`<button type="button" class="sp" data-sp="${esc(it.name)}">פיצול הכול</button>`:'')+'</div>'+mem.map(j=>row(items[j],j,ds,gripOf(items[j]))+`<button type="button" class="sp" data-un="${esc(items[j].name)}">פיצול</button></div>`).join('');
+  const rows=row(it,idx,ds,grip)+'</div>'+mem.map(j=>row(items[j],j,ds,gripOf(items[j]))+'</div>').join('');
   const hh=S.top(o.s+o.c)-S.top(o.s)-4;
-  return rgl+`<div class="tb${ds.length&&ds.every(d=>SEL.has(d))?' sel':''}${o.c===1&&!mem.length?' one':''}${mem.length?' grp':''}${items[cur]===it||mem.some(j=>items[cur]===items[j])?' cur':''}" data-n="${esc(it.name)}" style="top:${S.top(o.s)}px;height:${hh}px${gg?`;background:color-mix(in srgb,${gg.c} 16%,#fff);box-shadow:inset -6px 0 0 ${gg.c}`:''}"><span class="seg">${seg}</span><div class="rows">${rows}</div><button type="button" class="ctl chip" data-sheet="1" aria-label="שינוי כמות ימים ואיחוד">${o.c} ${o.c===1?'יום':'ימים'}<small>⌄</small></button>${items[cur]===it?`${idx?'<i class="rt" title="משיכה למעלה מאחדת עם המקום שלמעלה"></i>':''}`:''}<i class="rs" title="משיכה למטה מאחדת עם המקום שלמטה, למעלה מקצרת"></i></div>`}).join('');
- const fl=['maybe','gone'].filter(k=>shown[k]).map(k=>{const xs=others.filter(m=>kind(m)===k&&!(k==='maybe'&&TL.places[m.name]));return xs.length?`<div class="dmh">${KIND[k]} (${xs.length})</div>`+xs.map(x=>`<div class="dm" data-m="${esc(x.name)}"><span class="dn"><bdi>${esc(x.name)}</bdi></span><small><bdi>${esc(x.area)}${TL.places[x.name]?' · '+esc(winTxt(TL.places[x.name])):''}</bdi></small></div>`).join(''):''}).join('');
- const dm=dated().map(x=>`<div class="dm" data-m="${esc(x.name)}"><span class="dn"><bdi>${esc(x.name)}</bdi></span>${miniTL(x).replace(/<div class="mw">.*$/,'</div>')}<small><bdi>${esc(winTxt(TL.places[x.name]))}</bdi></small></div>`).join('');
+  return rgl+`<div class="tb${ds.length&&ds.every(d=>SEL.has(d))?' sel':''}${o.c===1&&!mem.length?' one':''}${mem.length?' grp':''}${items[cur]===it||mem.some(j=>items[cur]===items[j])?' cur':''}" data-n="${esc(it.name)}" style="top:${S.top(o.s)}px;height:${hh}px${gg?`;background:color-mix(in srgb,${gg.c} 16%,#fff);box-shadow:inset -6px 0 0 ${gg.c}`:''}"><span class="seg">${seg}</span><div class="rows">${rows}</div>${items[cur]===it?`${idx?'<i class="rt" title="משיכה למעלה מאחדת עם המקום שלמעלה"></i>':''}`:''}<i class="rs" title="משיכה למטה מאחדת עם המקום שלמטה, למעלה מקצרת"></i></div>`}).join('');
+ const fl=['maybe','gone'].filter(k=>shown[k]).map(k=>{const xs=others.filter(m=>kind(m)===k&&!(k==='maybe'&&TL.places[m.name]));return xs.length?`<div class="dmh">${KIND[k]} (${xs.length})</div>`+xs.map(x=>`<div class="dm" data-m="${esc(x.name)}"><button type="button" class="place-more" data-place-menu="${esc(x.name)}" aria-label="אפשרויות עבור ${esc(x.name)}" aria-haspopup="menu">⋮</button><span class="dn"><bdi>${esc(x.name)}</bdi></span><small><bdi>${esc(x.area)}${TL.places[x.name]?' · '+esc(winTxt(TL.places[x.name])):''}</bdi></small></div>`).join(''):''}).join('');
+ const dm=dated().map(x=>`<div class="dm" data-m="${esc(x.name)}"><button type="button" class="place-more" data-place-menu="${esc(x.name)}" aria-label="אפשרויות עבור ${esc(x.name)}" aria-haspopup="menu">⋮</button><span class="dn"><bdi>${esc(x.name)}</bdi></span>${miniTL(x).replace(/<div class="mw">.*$/,'</div>')}<small><bdi>${esc(winTxt(TL.places[x.name]))}</bdi></small></div>`).join('');
  tline.innerHTML=`<div class="bar"><span>הרצף מסתיים ב21.4. תוספת יום מזיזה את המקומות הקודמים למרץ</span><span>סך הכול <b>${tot}</b> ימים${s0<0?` <span class="warn">מתחיל ${-s0===1?'יום':-s0+' ימים'} לפני 17.3</span>`:s0>0?` · ${s0===1?'יום אחד פנוי':s0+' ימים פנויים'} בהתחלה`:''}</span><button type="button" data-reset="1">איפוס ימים</button></div>${document.body.classList.contains('selmode')?'<div class="gbar">'+(SEL.size?`<button type="button" data-grp="1">הגדרת קבוצה (${SEL.size})</button>`:'<span class="ghint">לחצי על מקומות או על תאריכים כדי לבחור</span>')+'<button type="button" data-selmode="1">ביטול</button></div>':''}<div class="tl"><div class="ruler">${ruler}</div><div class="stack" style="height:${TOT}px">${blocks}</div></div>${dm?`<div class="dmh">אולי תלויי תאריך, בשחור במפה</div>${dm}`:''}${fl}`;tline.scrollTop=tp;if(!window.__tlFirst){const f=tline.querySelector('.tb');if(f){window.__tlFirst=1;tline.scrollTop=Math.max(0,f.getBoundingClientRect().top-tline.getBoundingClientRect().top+tline.scrollTop-8)}}}
 const saveT=()=>store(CKEY,COUNTS);
 const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));saveT();renderDates();renderT()};
@@ -1141,7 +1158,7 @@ const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));sa
   let prev=null;for(let j=i-1;j>=0;j--)if(cnt(items[j].name)>0){prev=items[j];break}
   const nx=items[i+1+mem.length]||null,d=document.createElement('div');d.id='dsh';
   d.innerHTML=`<div class="sh" role="dialog" aria-label="ימים ואיחוד"><h3><bdi>${esc(n)}</bdi></h3><div class="stp"><button type="button" data-a="-">−</button><b>${c}<small>${c===1?'יום':'ימים'}</small></b><button type="button" data-a="+">+</button></div><div class="qk">${[1,2,3,4,5,7].map(k=>`<button type="button" data-k="${k}"${k===c?' class="on"':''}>${k}</button>`).join('')}</div>
-  <div class="mg">${mem.length?`<span class="mgh">מאוחדים ביחד איתו</span>`+mem.map(j=>`<button type="button" data-un="${esc(items[j].name)}">פיצול<small><bdi>${esc(items[j].name)}</bdi></small></button>`).join(''):''}
+  <div class="mg">${mem.length?`<span class="mgh">מאוחדים ביחד איתו</span>`+mem.map(j=>`<button type="button" data-un="${esc(items[j].name)}">הוצא<small><bdi>${esc(items[j].name)}</bdi></small></button>`).join(''):''}
   ${prev?`<button type="button" data-mp="1">לאחד עם המקום שלפני<small><bdi>${esc(prev.name)}</bdi></small></button>`:''}
   ${nx?`<button type="button" data-mn="1">לאחד איתו את המקום שאחריו<small><bdi>${esc(nx.name)}</bdi></small></button>`:''}</div>
   <button type="button" class="done">סיום</button></div>`;
@@ -1154,19 +1171,31 @@ const setCnt=(n,c)=>{COUNTS[n]=Math.max(items[0].name===n?1:0,Math.min(21,c));sa
    if(b.dataset.un){setCnt(b.dataset.un,1);daySheet(n);return}
    if(b.dataset.mp){COUNTS[n]=0;saveT();ref();return}
    if(b.dataset.mn){COUNTS[nx.name]=0;saveT();ref();return}})}
-function grpSheet(){const old=document.getElementById('dsh');if(old)old.remove();const days=[...SEL].sort(),pls=[...new Set(days.map(placeAt).filter(Boolean))],gs=[...new Set(pls.map(p=>DG[p]&&DG[p].n+'|'+DG[p].c).filter(Boolean))];
-  let cur=gs.length===1?{n:gs[0].split('|')[0],c:gs[0].split('|')[1]}:{n:'',c:'#1565c0'};
-  const PAL=['#b4501f','#e65100','#c2185b','#ad1457','#7a4fb0','#1565c0','#00838f','#0f6e56','#6d8b1f','#455a64','#c9a000','#222222'];
-  const d=document.createElement('div');d.id='dsh';
-  d.innerHTML=`<div class="sh" role="dialog" aria-label="קבוצת ימים"><h3>קבוצה ל${days.length} ימים</h3><label style="display:grid;gap:4px;font-size:13px">שם הקבוצה<input id="g-n" autocomplete="off" style="font-size:16px"></label><div class="gp">${PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="צבע"></button>`).join('')}<label class="gc">צבע אחר<input type="color" id="g-c"></label></div><small id="g-e" style="color:#b3261e"></small>${gs.length?`<small style="color:#5a6078">חלק מהימים כבר בקבוצה. השמירה תחליף אותה.</small>`:''}<div class="mg"><button type="button" class="done" data-s="1">שמירה</button>${gs.length?'<button type="button" data-rm="1">הסרת קבוצה מהימים</button>':''}<button type="button" data-x="1">ביטול</button></div></div>`;
-  document.body.append(d);const nm=d.querySelector('#g-n'),cp=d.querySelector('#g-c');nm.value=cur.n;cp.value=cur.c;
-  const mark=()=>d.querySelectorAll('.gp button').forEach(b=>b.classList.toggle('on',b.dataset.c===cur.c));mark();
-  cp.oninput=()=>{cur.c=cp.value;mark()};nm.oninput=()=>{d.querySelector('#g-e').textContent=''};
-  d.addEventListener('click',e=>{if(e.target===d){d.remove();return}const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.c){cur.c=b.dataset.c;cp.value=cur.c;mark();return}
-   if(b.dataset.x){d.remove();return}
-   if(b.dataset.rm){pls.forEach(x=>delete DG[x]);store(DGK,DG);window.__pushGroups&&window.__pushGroups();SEL.clear();d.remove();renderT();return}
-   if(b.dataset.s){const n=nm.value.trim();if(!n){d.querySelector('#g-e').textContent='כתבי שם לקבוצה';return}pls.forEach(x=>{DG[x]={n,c:cur.c}});store(DGK,DG);window.__pushGroups&&window.__pushGroups();SEL.clear();d.remove();renderT()}})}
+function groupPicker(names){
+ document.getElementById('dsh')?.remove();const all=[...items,...others],byName=new Map(all.map(x=>[x.name,x]));
+ const initial=new Set(names),selected=new Set(names),existing=[...new Map(Object.values(DG).filter(g=>g&&g.n).map(g=>[g.n,g])).values()];
+ let color='#1565c0';const d=document.createElement('div');d.id='dsh';
+ d.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="הכנסה לקבוצה"><h3>הכנסה לקבוצה</h3><label>קבוצה<select id="group-choice"><option value="">קבוצה חדשה</option>${existing.map((g,i)=>`<option value="${i}">${esc(g.n)}</option>`).join('')}</select></label><div class="group-new"><label>שם הקבוצה<input id="group-name" dir="auto" autocomplete="off" maxlength="80"></label><label class="group-color">צבע<input id="group-color" type="color" value="#1565c0"></label></div><label>הוספת מקומות נוספים<input id="group-search" type="search" placeholder="חיפוש מקום" dir="auto"></label><div class="group-places">${all.map((x,i)=>`<label data-search="${esc(x.name.toLowerCase())}"><input type="checkbox" value="${i}"${selected.has(x.name)?' checked':''}><bdi>${esc(x.name)}</bdi></label>`).join('')}</div><small class="group-error" role="alert"></small><div class="mg"><button type="button" class="done" data-apply>הכנסה לקבוצה</button><button type="button" data-cancel>ביטול</button></div></div>`;
+ document.body.append(d);const choice=d.querySelector('#group-choice'),nm=d.querySelector('#group-name'),cp=d.querySelector('#group-color'),err=d.querySelector('.group-error');
+ const update=()=>{const g=choice.value===''?null:existing[+choice.value];d.querySelector('.group-new').hidden=!!g;color=g?g.c:cp.value;err.textContent='';d.querySelector('[data-apply]').textContent='הכנסה לקבוצה ('+selected.size+')';d.querySelectorAll('.group-places input').forEach(b=>b.checked=selected.has(all[+b.value].name))};
+ choice.onchange=update;cp.oninput=update;
+ d.querySelector('#group-search').oninput=e=>d.querySelectorAll('[data-search]').forEach(l=>l.hidden=!l.dataset.search.includes(e.target.value.trim().toLowerCase()));
+ d.querySelector('.group-places').onchange=e=>{const n=all[+e.target.value].name;if(e.target.checked)selected.add(n);else selected.delete(n);update()};
+ d.onclick=e=>{if(e.target===d||e.target.closest('[data-cancel]')){d.remove();return}if(!e.target.closest('[data-apply]'))return;
+  const g=choice.value===''?null:existing[+choice.value],n=g?g.n:nm.value.trim();if(!n){err.textContent='כתבי שם לקבוצה';nm.focus();return}if(!selected.size){err.textContent='בחרי לפחות מקום אחד';return}
+  selected.forEach(p=>{DG[p]={n,c:color}});saveGroups();SEL.clear();document.body.classList.remove('selmode');d.remove();renderT()};update();choice.focus()}
+function grpSheet(){const names=[...new Set([...SEL].map(placeAt).filter(Boolean))];groupPicker(names)}
+function placeGroupSheet(x){groupPicker([x.name])}
+function saveGroups(){store(DGK,DG);if(window.__sync)window.__sync()}
+function removeGroupSheet(x){document.getElementById('dsh')?.remove();const lead=leadOf(x.name),i=items.findIndex(it=>it.name===lead),merged=[];
+ for(let j=i+1;j<items.length&&cnt(items[j].name)===0;j++)merged.push(items[j].name);
+ const g=gcol(x.name),named=g?[...items,...others].filter(it=>gcol(it.name)?.n===g.n).map(it=>it.name):[],names=[...new Set([...named,...merged])];
+ const d=document.createElement('div');d.id='dsh';d.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="הוצא מקומות מהקבוצה"><h3>הוצא מקומות מהקבוצה</h3><div class="group-places">${names.map((n,i)=>`<label><input type="checkbox" value="${i}"><bdi>${esc(n)}</bdi></label>`).join('')}</div><small class="group-error" role="alert"></small><div class="mg"><button type="button" class="done" data-remove>הוצא</button><button type="button" data-cancel>ביטול</button></div></div>`;document.body.append(d);
+ d.onclick=e=>{if(e.target===d||e.target.closest('[data-cancel]')){d.remove();return}if(!e.target.closest('[data-remove]'))return;const selected=[...d.querySelectorAll('input:checked')].map(b=>names[+b.value]);if(!selected.length){d.querySelector('.group-error').textContent='בחרי מקומות להוצאה';return}
+  selected.forEach(n=>{delete DG[n];if(cnt(n)===0)COUNTS[n]=1});
+  if(selected.includes(lead)&&merged.length){const nx=merged.find(n=>!selected.includes(n));if(nx){COUNTS[nx]=Math.max(1,cnt(lead));COUNTS[lead]=1;if(g&&!DG[nx])DG[nx]={...g}}}
+  saveGroups();saveT();d.remove();renderDates();renderT()}}
+
 tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||!document.body.classList.contains('selmode'))return;e.preventDefault();
  const cells=[...tline.querySelectorAll('.rd')],add=!SEL.has(c.dataset.d);let last=cells.indexOf(c);
  const set=el=>{if(add)SEL.add(el.dataset.d);else SEL.delete(el.dataset.d);el.classList.toggle('sel',add)};set(c);
@@ -1176,11 +1205,13 @@ tline.addEventListener('pointerdown',e=>{const c=e.target.closest('.rd');if(!c||
 {let t=null,x0=0,y0=0,rw=null;const stop=()=>{clearTimeout(t);t=null};
  const itOf=e=>{const r=e.target.closest&&e.target.closest('.tb .rw');return r?items.find(x=>x.name===r.dataset.n):null};
  tline.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse'||!e.isPrimary||document.body.classList.contains('selmode')||!document.body.classList.contains('edit')||e.target.closest('.tg,.rs,.rt,button'))return;const it=itOf(e);if(!it)return;x0=e.clientX;y0=e.clientY;
-  t=setTimeout(()=>{t=null;openCtx({preventDefault(){},clientX:x0,clientY:y0},it);held=true;if(navigator.vibrate)navigator.vibrate(15)},500)});
+  t=setTimeout(()=>{t=null;const g=tline.querySelector('.rw[data-n="'+CSS.escape(it.name)+'"] .tg');if(!g)return;held=true;startTimelineDrag({clientX:x0,clientY:y0,longPress:true,preventDefault(){}},g);if(navigator.vibrate)navigator.vibrate(15)},500)});
  tline.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
  ['pointerup','pointercancel'].forEach(n=>tline.addEventListener(n,stop));
  tline.addEventListener('contextmenu',e=>{const it=itOf(e);if(it)openCtx(e,it)})}
 tline.addEventListener('click',e=>{if(document.body.classList.contains('selmode')){const tb=e.target.closest('.tb');if(tb&&!e.target.closest('.rail')){e.stopPropagation();e.preventDefault();const ds=daysOf(tb.dataset.n),all=ds.every(d=>SEL.has(d));ds.forEach(d=>all?SEL.delete(d):SEL.add(d));renderT();return}}},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-place-menu][role=button]')){e.preventDefault();e.target.click()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-place-menu]');if(!b)return;e.preventDefault();e.stopPropagation();const x=[...items,...others].find(x=>x.name===b.dataset.placeMenu);if(x){const r=b.getBoundingClientRect();openCtx({preventDefault(){},clientX:r.left,clientY:r.bottom},x)}},true);
 tline.addEventListener('click',e=>{const b=e.target.closest('button');
  if(b&&b.dataset.selmode){document.body.classList.toggle('selmode');if(!document.body.classList.contains('selmode'))SEL.clear();renderT();return}
  if(b&&b.dataset.selclear){SEL.clear();renderT();return}
@@ -1202,7 +1233,8 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
    tgt=null;mark(null);if(dy<0){const c=Math.max(1,Math.min(21,c0+Math.round(dy/H)));if(c!==cnt(n))setCnt(n,c)}};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(tgt){COUNTS[tgt]=0;saveT();renderDates();renderT()}else mark(null)};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
- const g=e.target.closest('.tg');if(!g||g.classList.contains('off'))return;e.preventDefault();clear();const tb=g.closest('.tb'),it=items.find(x=>x.name===g.closest('.rw').dataset.n),from=items.indexOf(it),px=e.clientX,py=e.clientY,stack=tline.querySelector('.stack');tb.classList.add('drag');
+ const g=e.target.closest('.tg');if(!g||g.classList.contains('off'))return;startTimelineDrag(e,g)});
+function startTimelineDrag(e,g){e.preventDefault();clear();const tb=g.closest('.tb'),it=items.find(x=>x.name===g.closest('.rw').dataset.n),from=items.indexOf(it),px=e.clientX,py=e.clientY,stack=tline.querySelector('.stack');tb.classList.add('drag');
  const line=document.createElement('div');line.className='dropline';stack.append(line);let to=from;
  let host=null,pend=null,ready=false,tm=null,last=null;
  const row=g.closest('.rw'),inGrp=tb.classList.contains('grp'),gm=inGrp&&row===tb.querySelector('.rw'),GI=(()=>{const a=[it];if(gm)for(let j=from+1;j<items.length&&cnt(items[j].name)===0;j++)a.push(items[j]);return a})(),el=inGrp&&!gm?row:tb,grab=py-el.getBoundingClientRect().top,H0=el.offsetHeight+4;
@@ -1233,7 +1265,7 @@ tline.addEventListener('pointerdown',e=>{const r=e.target.closest('.rs,.rt');
   const detach=()=>{const nx=items[items.indexOf(it)+1];if(nx&&cnt(it.name)>0&&cnt(nx.name)===0){COUNTS[nx.name]=cnt(it.name);COUNTS[it.name]=1;saveT()}};
   if(host){if(host!==it)detach();const o2=items.filter(x=>!GI.includes(x));let k=o2.indexOf(host)+1;while(k<o2.length&&cnt(o2[k].name)===0)k++;COUNTS[it.name]=0;saveT();if(k===from){renderDates();renderT()}else move(from,k)}
   else if(to!==from||cnt(it.name)===0){if(cnt(it.name)===0){COUNTS[it.name]=1;saveT()}if(to!==from){detach();move(from,to)}else{renderDates();renderT()}}else renderT()};
- addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+ bindSortEvents(e,mv,up);}
 const setView=on=>{document.body.classList.toggle('tlview',on);document.getElementById('tlv').setAttribute('aria-pressed',on);document.getElementById('tlv').classList.toggle('on',on);if(on)renderT()};
 
 document.body.classList.add('edit');
@@ -1254,30 +1286,42 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  const norm=a=>a.map(r=>({k:String(r[0]||'').trim(),name:String(r[1]||'').trim(),c:r[2]===''||r[2]==null||isNaN(Number(r[2]))?null:Math.max(0,Math.round(Number(r[2]))),area:String(r[5]||'').trim(),lat:parseFloat(r[6]),lng:parseFloat(r[7]),note:String(r[8]||'').trim(),rg:String(r[9]||'').trim(),pk:String(r[10]||'').trim(),d:String(r[11]||'').trim()})).filter(r=>r.name);
  function stateRows(){const out=[],it=items.map(x=>({k:kind(x),x,i:1})),ot=others.map(x=>({k:kind(x),x,i:0}));
   ['must','maybe','gone'].forEach(k=>it.concat(ot).filter(o=>o.k===k).forEach(({x,i})=>{let c='',a='',b='';if(i){c=cnt(x.name);const ds=daysOf(x.name);a=ds[0];b=ds[ds.length-1]}out.push([K2HE[k],x.name,c,a,b,x.area||'',x.lat,x.lng,NOTES[x.name]||(x.added?(x.about||''):''),fmtWin(TL.places[x.name]&&TL.places[x.name].range),fmtWin(TL.places[x.name]&&TL.places[x.name].peak),ADDED[x.name]||''])}));return out}
- async function push(){const rows=stateRows();const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({rows})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');return rows}
- async function pull(){const r=await fetch(BR+'&select=rows',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length||!j[0].rows.length)throw new Error((j&&j.message)||'לא נמצא מסלול שמור');return norm(j[0].rows)}
- const PK='japan2027-dg-pending',SY='japan2027-dg-synced',mark=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
- async function pushGroups(){mark(PK,true);try{const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({groups:DG})});const j=await r.json();if(!r.ok||!j.length)throw new Error((j&&j.message)||'תגובה לא תקינה');mark(PK,false);mark(SY,true)}catch(e){st('שמירת הצבעים נכשלה, הם שמורים במכשיר: '+e.message,true)}}
- async function pullGroups(){try{Object.keys(DG).forEach(k=>{if(DG[k].n==='remote'&&DG[k].c==='#00838f')delete DG[k]});mark(DGK,DG);if(load(PK,false))return pushGroups();const r=await fetch(BR+'&select=groups',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!j.length)return;const g=j[0].groups;
-   if(!g){if(Object.keys(DG).length)return pushGroups();return}
-   if(load(PK,false))return;const mine=!load(SY,false)&&Object.keys(DG).length?{...DG}:null;Object.keys(DG).forEach(k=>delete DG[k]);Object.assign(DG,g,mine);mark(DGK,DG);mark(SY,true);renderT();if(mine)return pushGroups()}catch(e){}}
- window.__pushGroups=pushGroups;document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullGroups()});
+ const PK='japan2027-dg-pending',SY='japan2027-dg-synced',mark=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const equal=(a,b)=>{const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;return JSON.stringify(canonical(a))===JSON.stringify(canonical(b))};
+ async function pull(){const r=await fetch(BR+'&select=rows,groups,updated_at',{headers:{apikey:SHEET.key},cache:'no-store'}),j=await r.json();if(!r.ok||!Array.isArray(j)||j.length!==1||!Array.isArray(j[0].rows))throw new Error((j&&j.message)||'לא נמצא מסלול שמור');return j[0]}
+ async function push(snapshot){const r=await fetch(BR,{method:'PATCH',headers:{apikey:SHEET.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(snapshot)}),j=await r.json();
+  if(!r.ok||!Array.isArray(j)||j.length!==1||!equal(j[0].rows,snapshot.rows)||!equal(j[0].groups,snapshot.groups))throw new Error((j&&j.message)||'השרת לא אישר את כל השינויים');
+  const verified=await pull();if(!equal(verified.rows,snapshot.rows)||!equal(verified.groups,snapshot.groups))throw new Error('לא הצלחתי לוודא שהשינויים נשמרו');return snapshot.rows}
+ // Group edits use the same explicit Save action as order, days and classifications.
+ window.__pushGroups=()=>{mark(PK,true);window.__sync?.()};
  const fab=document.createElement('button');fab.type='button';fab.id='savefab';document.body.append(fab);
  const fabSet=(dirty,text)=>{fab.classList.toggle('dirty',dirty);fab.classList.toggle('done',!dirty&&!!text);fab.textContent=text||(dirty?'● שמירה':'שמירה')};
- fabSet(DIRTY);fab.onclick=()=>{const d=document.createElement('div');d.id='cpy';
+ if(DIRTY)mark(DKEY,true);fabSet(DIRTY);fab.onclick=()=>{const d=document.createElement('div');d.id='cpy';
   d.innerHTML='<div class="cbox" role="alertdialog" aria-label="אישור שמירה"><p>לשמור את השינויים?</p><div class="seg2"><button type="button" class="on ok">כן, לשמור</button><button type="button" class="cx">ביטול</button></div></div>';
   document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.cx'))d.remove();else if(e.target.closest('.ok')){d.remove();re()}})};
  const flag=v=>{try{localStorage.setItem(DKEY,JSON.stringify(v))}catch(e){}fabSet(v)};
  const time=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
  const fail=(m,e)=>{st(m+(e&&e.message?': '+e.message:''),true)};
- async function doPush(){clearTimeout(timer);try{fabSet(true,'שומר…');st('שומר בגיליון');const rows=await push();try{localStorage.setItem(SKEY,JSON.stringify(norm(rows)));localStorage.setItem(EXKEY,'[]')}catch(e){}flag(false);fabSet(false,'נשמר ✓');setTimeout(()=>{if(!load(DKEY,false))fabSet(false)},2500);st('נשמר בגיליון ב '+time())}catch(e){flag(true);fail('השמירה לגיליון נכשלה, השינויים נשמרו במכשיר',e)}}
- window.__sync=()=>{if(booting)return;flag(true);st('')};
- async function syncLoad(force){if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר');return}
-  if(DIRTY){st('');return}
-  try{st('קורא מהגיליון');const rows=await pull(),sig=JSON.stringify(rows);
-   if(sig!==JSON.stringify(SHROWS||null)||DIRTY){let again=false;try{again=sessionStorage.getItem('jp-rl')===sig}catch(e){}
-    if(!again){try{localStorage.setItem(SKEY,sig);flag(false);sessionStorage.setItem('jp-rl',sig)}catch(e){}location.reload();return}}
-   st('מסונכרן עם הגיליון, נקרא ב '+time())}catch(e){fail('לא הצלחתי לקרוא מהגיליון',e)}}
+ let saving=false,reading=false;
+ async function doPush(){if(saving)return;saving=true;fab.disabled=true;const snapshot={rows:stateRows(),groups:JSON.parse(JSON.stringify(DG))};
+  try{fabSet(true,'שומר…');st('שומר לכולם');const rows=await push(snapshot);
+   // Do not clear a newer local edit made while this request was in flight.
+   const unchanged=equal(stateRows(),snapshot.rows)&&equal(DG,snapshot.groups);
+   mark(SKEY,norm(rows));mark(SY,true);
+   if(unchanged){mark(EXKEY,[]);mark(PK,false);flag(false);fabSet(false,'נשמר לכולם ✓');setTimeout(()=>{if(!load(DKEY,false))fabSet(false)},2500)}else flag(true);
+   st('נשמר לכולם בשעה '+time())
+  }catch(e){flag(true);fabSet(true,'השמירה נכשלה · נסי שוב');fail('השמירה נכשלה. השינויים נשמרו במכשיר',e)}finally{saving=false;fab.disabled=false}}
+ window.__sync=()=>{if(booting)return;flag(true);st('יש שינויים שטרם נשמרו לכולם')};
+ async function syncLoad(){if(!BR||reading||saving||load(DKEY,false)||load(PK,false)||load(EXKEY,[]).length||document.hidden||document.querySelector('#dsh,#cpy,.sorting,.moving'))return;
+  reading=true;try{const remote=await pull();
+   // A user may start editing while the read is in flight. Keep that draft intact.
+   if(load(DKEY,false)||load(PK,false)||load(EXKEY,[]).length)return;
+   const rows=norm(remote.rows),groups=remote.groups||{};
+   if(!equal(rows,load(SKEY,null))||!equal(groups,load(DGK,{}))){mark(SKEY,rows);mark(DGK,groups);mark(SY,true);location.reload();return}
+   st('המסלול מעודכן לכולם')
+  }catch(e){fail('לא הצלחתי לקבל עדכונים. המסלול שבמכשיר נשמר',e)}finally{reading=false}}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLoad()});
+ addEventListener('online',()=>syncLoad());setInterval(syncLoad,15000);
  const coords=s=>{const m=String(s).match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/)||String(s).match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);return m?[parseFloat(m[1]),parseFloat(m[2])]:null};
  const parseLink=t=>{t=String(t).trim();let m,name='';const pm=t.match(/\/maps\/place\/([^\/@?]+)/);if(pm){try{name=decodeURIComponent(pm[1].replace(/\+/g,' '))}catch(e){}}
   m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/)||t.match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
@@ -1290,7 +1334,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
   <div class="pane" data-p="find" hidden><div class="srch"><input id="ap-q" dir="ltr" placeholder="שם המקום, באנגלית או ביפנית" autocomplete="off" enterkeyhint="search"><button type="button" class="go">חיפוש</button></div><div class="res" id="ap-r"></div>
    <button type="button" class="gm" style="min-height:44px;border:1px solid #ccd;border-radius:10px;background:#fff;font:inherit">חיפוש בגוגל מפס</button><small style="color:#5a6078">בגוגל מפס מוצאים את המקום, מעתיקים את הקישור וחוזרים ללשונית "קישור"</small>
    <button type="button" class="onmap" style="min-height:44px;border:1px solid #ccd;border-radius:10px;background:#fff;font:inherit">סימון על המפה</button></div>
-  <div class="fin" hidden><label hidden>שם להצגה<input id="ap-n" dir="ltr" autocomplete="off"></label><div class="seg2 kd"><button type="button" data-k="אולי" class="on">אולי</button><button type="button" data-k="חובה">חובה</button></div><label hidden>הערה (לא חובה)<input id="ap-t"></label></div>
+  <div class="fin" hidden><label>שם המקום<input id="ap-n" dir="ltr" autocomplete="off"></label><div class="seg2 kd"><button type="button" data-k="אולי" class="on">אולי</button><button type="button" data-k="חובה">חובה</button></div><label hidden>הערה (לא חובה)<input id="ap-t"></label></div>
   <small id="ap-e" style="color:#b3261e"></small><div class="row"><button type="button" class="cc" disabled hidden>הוספה</button><button type="button" class="cx">ביטול</button></div></div>`;
   document.body.append(d);const q=id=>d.querySelector(id),err=m=>{q('#ap-e').textContent=m||''};
   const ready=()=>{q('.cc').disabled=!pick};
@@ -1306,10 +1350,17 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
     bt.onclick=()=>{setKind(x,'must');flag(true);if(autoSave)try{sessionStorage.setItem('jp-save','1')}catch(e){}d.remove();location.reload()};r.append(bt)});if(!r.children.length)r.innerHTML='<small style="color:#5a6078">אין מקומות ברשימה</small>'};
   q('#ap-f').oninput=drawList;drawList();
   // link
-  q('#ap-c').oninput=()=>{const v=q('#ap-c').value,p=parseLink(v),e=q('#ap-ce');pick=null;e.textContent='';
-   if(p){choose(p.lat,p.lng,p.name,'');e.textContent='המקום זוהה: '+p.lat.toFixed(4)+', '+p.lng.toFixed(4)}
-   else if(/goo\.gl|maps\.app/.test(v))e.textContent='זה קישור מקוצר ואי אפשר לקרוא אותו כאן. פתחי אותו בגוגל מפס והעתיקי את הכתובת המלאה מהדפדפן, או לחיצה ארוכה על הנקודה כדי להעתיק קואורדינטות';
-   else if(v.trim())e.textContent='לא זיהיתי מיקום בקישור';ready()};
+  let linkTimer=null,linkRequest=null,linkVersion=0;
+  q('#ap-c').oninput=()=>{clearTimeout(linkTimer);linkRequest?.abort();const version=++linkVersion,v=q('#ap-c').value.trim(),p=parseLink(v),hint=q('#ap-ce');pick=null;hint.textContent='';q('#ap-n').value='';ready();
+   if(p){choose(p.lat,p.lng,p.name,'');hint.textContent='המקום זוהה: '+p.lat.toFixed(4)+', '+p.lng.toFixed(4);return}
+   let u;try{u=new URL(v)}catch(e){}
+   const short=u&&u.protocol==='https:'&&(u.hostname==='maps.app.goo.gl'||(u.hostname==='goo.gl'&&u.pathname.startsWith('/maps')));
+   if(short){hint.textContent='מזהה את המקום בקישור…';linkTimer=setTimeout(async()=>{const controller=new AbortController();linkRequest=controller;
+    try{const endpoint=new URL('/functions/v1/resolve-map-link',SHEET.bridge);const r=await fetch(endpoint,{method:'POST',headers:{apikey:SHEET.key,'Content-Type':'application/json'},body:JSON.stringify({url:v}),signal:controller.signal}),j=await r.json();
+     if(version!==linkVersion||!d.isConnected)return;if(!r.ok||!Number.isFinite(j.lat)||!Number.isFinite(j.lng))throw Error(j.error||'לא זיהיתי את המקום בקישור');
+     choose(j.lat,j.lng,j.name||'','');hint.textContent='המקום זוהה'+(j.name?': '+j.name:'');
+    }catch(e){if(e.name==='AbortError'||version!==linkVersion||!d.isConnected)return;pick=null;ready();hint.textContent=e.message||'הקישור לא נפתח. נסי שוב או השתמשי בחיפוש'}
+   },350)}else if(v)hint.textContent='הדביקי קישור של גוגל מפס או קואורדינטות'};
   // find
   const search=async()=>{const t=q('#ap-q').value.trim();if(!t)return;const r=q('#ap-r');r.innerHTML='<small style="color:#5a6078">מחפש</small>';
    try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jp&accept-language=en&q='+encodeURIComponent(t))).json();
@@ -1335,7 +1386,7 @@ document.body.classList.add('tlview');document.getElementById('tlv').classList.a
  
  $('addplace').onclick=addDlg;
  const re=()=>{closeMenus();if(!BR){st('הסנכרון עם הגיליון עוד לא הוגדר',true);return}doPush()};$('syncnow').onclick=re;
- booting=false;paint();pullGroups();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
+ booting=false;paint();let sv=false;try{sv=sessionStorage.getItem('jp-save')==='1';sessionStorage.removeItem('jp-save')}catch(e){}if(sv)doPush();else syncLoad(false)})();
 
 // ---- undo the last change, and swipe between photos ----
 (function(){const KEYS=['japan2027-order','japan2027-counts','japan2027-class','japan2027-extra','japan2027-dg'],U='jp-undo';
@@ -1426,3 +1477,15 @@ header #syncst.bad{margin:0;padding:0 2px;font-size:11.5px}
 </style>
 </body>
 </html>
+
+<style>
+.place-more{display:inline-grid;place-items:center;flex:none;width:36px;min-height:40px;border:0;border-radius:8px;background:transparent;color:#1d2440;font:24px/1 Heebo,sans-serif;cursor:pointer;touch-action:manipulation}
+.place-more:hover{background:#eef0f7}.place-more:focus-visible{outline:2px solid #c62f69;outline-offset:-3px}
+.tb .rw .place-more{position:relative;z-index:5;margin-inline-start:0}.place-days{flex:none;font-size:11px;color:#454d68;white-space:nowrap}
+.tb .rw .bt{min-width:0;flex:1}.dm .place-more{float:left}.menu-label{display:block;padding:6px 12px;color:#454d68;font-size:12px}
+#dsh label{font-size:14px;display:grid;gap:5px}#dsh input:not([type=checkbox]),#dsh select{min-height:44px;border:1px solid #c9cde0;border-radius:8px;padding:8px;font:16px Heebo,sans-serif;min-width:0;width:100%}
+#dsh .group-new{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:12px}#dsh .group-new[hidden]{display:none}
+#dsh .group-places{max-height:35vh;overflow:auto;border-block:1px solid #e2e4ed}#dsh .group-places label{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 2px;cursor:pointer}#dsh .group-places label[hidden]{display:none}#dsh .group-places input{width:20px;height:20px;flex:none;accent-color:#1d2440}#dsh .group-places bdi{overflow-wrap:anywhere;min-width:0}
+#dsh .group-error{color:#b3261e;font-size:13px}.tb .rw{-webkit-touch-callout:none;user-select:none}.stop.dad .grip{display:flex}
+@media(max-width:760px){.tb .rw .tg{margin-inline-start:0!important;width:24px!important;flex-basis:24px}.tb .rw .place-more{width:32px}.tb .rw{gap:4px}.place-days{font-size:10px}}
+</style>
