@@ -915,11 +915,12 @@ const extras=(m,c)=>[['סיבת ההוצאה',m.reason],['סיבה נוספת',m
 const TAG={day:['🎒','טיול יום'],fest:['🏮','פסטיבל'],bloom:['🌸','תלוי פריחה'],dad:['👨‍👧','עם אבא'],book:['🎟️','להזמין מראש']};
 const marksOf=x=>x.tags.map(k=>{const [i,t]=TAG[k],full=k==='day'||k==='fest';return `<span class="tag ${k}${full?' full':''}" title="${t}" aria-label="${t}">${i}${full?' '+t:''}</span>`}).join('');
 const popTags=x=>x.tags.length?`<p class="tags">${x.tags.map(k=>`<span class="tag full ${k}">${TAG[k][0]} ${TAG[k][1]}</span>`).join('')}</p>`:'';
-// copy the name, or search it on Instagram
+// open the location in Google Maps, copy the name, or search it on Instagram
 const IGQ={Ine:'Ine Japan'};
 const term=n=>IGQ[n]||n.split(' / ')[0];
 const insta=n=>'https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(term(n));
-const acts=x=>`<div class="acts"><button type="button" data-copy="${esc(x.name)}">העתקת השם</button><a href="${insta(x.name)}" data-copy="${esc(term(x.name))}" target="_blank" rel="noopener">חיפוש באינסטגרם</a></div>`;
+const mapsUrl=x=>x.url||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(Number.isFinite(x.lat)&&Number.isFinite(x.lng)?x.lat+','+x.lng:x.name+' Japan');
+const acts=x=>`<div class="acts"><a href="${esc(mapsUrl(x))}" target="_blank" rel="noopener">פתיחה בגוגל מפות</a><button type="button" data-copy="${esc(x.name)}">העתקת השם</button><a href="${insta(x.name)}" data-copy="${esc(term(x.name))}" target="_blank" rel="noopener">חיפוש באינסטגרם</a></div>`;
 function oldCopy(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
 // the old method runs first: it finishes inside the click, before a new tab takes the focus
 async function copyName(b){const t=b.dataset.copy,label=b.dataset.label||(b.dataset.label=b.textContent);let ok=oldCopy(t);
